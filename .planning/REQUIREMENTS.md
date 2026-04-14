@@ -10,8 +10,8 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 ### Error Handling
 
 - [x] **ERR-01**: Server uses custom error classes (AppError, NotFoundError, ValidationError, UpstreamError) with HTTP status codes instead of string matching
-- [ ] **ERR-02**: Single global error handler middleware catches all errors and returns consistent JSON error responses
-- [ ] **ERR-03**: Error responses never leak stack traces or internal details in production
+- [x] **ERR-02**: Single global error handler middleware catches all errors and returns consistent JSON error responses
+- [x] **ERR-03**: Error responses never leak stack traces or internal details in production
 
 ### Environment Config
 
@@ -20,10 +20,10 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 
 ### Security
 
-- [ ] **SEC-01**: Server sends security headers via helmet (X-Frame-Options, X-Content-Type-Options, HSTS, CSP) without breaking the pre-built SPA
-- [ ] **SEC-02**: CORS is restricted to configured origins instead of open to all domains
-- [ ] **SEC-03**: API endpoints are rate-limited (global limit + stricter limit on quote-fetching endpoints)
-- [ ] **SEC-04**: JSON body size is limited to prevent payload bombing
+- [x] **SEC-01**: Server sends security headers via helmet (X-Frame-Options, X-Content-Type-Options, HSTS, CSP) without breaking the pre-built SPA
+- [x] **SEC-02**: CORS is restricted to configured origins instead of open to all domains
+- [x] **SEC-03**: API endpoints are rate-limited (global limit + stricter limit on quote-fetching endpoints)
+- [x] **SEC-04**: JSON body size is limited to prevent payload bombing
 
 ### Logging
 
@@ -80,14 +80,14 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | ERR-01 | Phase 1 | Complete |
-| ERR-02 | Phase 1 | Pending |
-| ERR-03 | Phase 1 | Pending |
+| ERR-02 | Phase 1 | Complete |
+| ERR-03 | Phase 1 | Complete |
 | ENV-01 | Phase 1 | Complete |
 | ENV-02 | Phase 1 | Complete |
-| SEC-01 | Phase 1 | Pending |
-| SEC-02 | Phase 1 | Pending |
-| SEC-03 | Phase 1 | Pending |
-| SEC-04 | Phase 1 | Pending |
+| SEC-01 | Phase 1 | Complete |
+| SEC-02 | Phase 1 | Complete |
+| SEC-03 | Phase 1 | Complete |
+| SEC-04 | Phase 1 | Complete |
 | LOG-01 | Phase 2 | Pending |
 | LOG-02 | Phase 2 | Pending |
 | LOG-03 | Phase 2 | Pending |

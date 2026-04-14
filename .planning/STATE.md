@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 01-foundation-security 01-01-PLAN.md
-last_updated: "2026-04-14T20:08:27.902Z"
+stopped_at: Completed 01-foundation-security 01-02-PLAN.md
+last_updated: "2026-04-14T20:09:02.500Z"
 last_activity: 2026-04-14
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 3
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-04-14)
 ## Current Position
 
 Phase: 01 (foundation-security) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-04-14
 
@@ -53,6 +53,7 @@ Progress: [░░░░░░░░░░] 0%
 
 *Updated after each plan completion*
 | Phase 01-foundation-security P01 | 80s | 2 tasks | 3 files |
+| Phase 01-foundation-security P02 | 2 | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -66,6 +67,9 @@ Recent decisions affecting current work:
 - Research: Rate limit windows must be sized against dashboard polling frequency before finalizing
 - [Phase 01-foundation-security]: Four error classes exactly (AppError, NotFoundError, ValidationError, UpstreamError) with UPPER_SNAKE_CASE codes
 - [Phase 01-foundation-security]: Native JS validation for PORT range 1-65535, dotenv.config() at module top-level for correct load order
+- [Phase 01-foundation-security]: express-rate-limit v8 API: use limit (not max) and standardHeaders: 'draft-8' to avoid deprecation
+- [Phase 01-foundation-security]: errorHandler 4-arg signature mandatory — Express identifies error handlers by arity; removing next breaks it
+- [Phase 01-foundation-security]: isOperational pattern: non-operational errors always return 'Internal server error' to prevent detail leakage
 
 ### Pending Todos
 
@@ -78,6 +82,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-14T20:08:27.899Z
-Stopped at: Completed 01-foundation-security 01-01-PLAN.md
+Last session: 2026-04-14T20:09:02.497Z
+Stopped at: Completed 01-foundation-security 01-02-PLAN.md
 Resume file: None
