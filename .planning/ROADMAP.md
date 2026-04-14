@@ -34,7 +34,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 Plans:
 - [x] 01-01-PLAN.md — AppError class hierarchy + env validation (src/errors/AppError.js, src/config/env.js, .env.example)
 - [x] 01-02-PLAN.md — Security middleware files (cors.js, rateLimiter.js, errorHandler.js, notFoundHandler.js)
-- [ ] 01-03-PLAN.md — Wire server.js + migrate api.js + portfolioStore.js typed errors
+- [x] 01-03-PLAN.md — Wire server.js + migrate api.js + portfolioStore.js typed errors
 
 ### Phase 2: Logging + Data Integrity
 **Goal**: Every request produces structured JSON log output with a correlation ID, and the stress dashboard never displays fallback/stale prices as live market data
