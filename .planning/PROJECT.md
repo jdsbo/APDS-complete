@@ -26,9 +26,9 @@ Real-time portfolio stress scoring from live market data — investors must see 
 
 ### Active
 
-- [ ] Security hardening (CORS restrictions, security headers, rate limiting)
+- [x] Security hardening (CORS restrictions, security headers, rate limiting) — Validated in Phase 1
+- [x] Error handling robustness (structured errors, proper HTTP status codes) — Validated in Phase 1
 - [ ] Input validation improvements (portfolio updates, edge cases)
-- [ ] Error handling robustness (structured errors, proper HTTP status codes)
 - [ ] Production readiness (structured logging, environment config, graceful shutdown)
 - [ ] E2E test coverage for critical user flows
 
@@ -81,4 +81,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-14 after initialization*
+*Last updated: 2026-04-14 after Phase 1 completion*
