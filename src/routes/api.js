@@ -8,6 +8,7 @@ import {
   updateWatchlist, deleteWatchlist, getWatchlistWithQuotes,
 } from '../services/portfolioStore.js';
 import { quotesLimiter } from '../middleware/rateLimiter.js';
+import { ValidationError } from '../errors/AppError.js';
 
 const router = Router();
 
@@ -71,18 +72,18 @@ router.post('/portfolios', async (req, res, next) => {
     const { name, holdings } = req.body;
 
     if (!name || typeof name !== 'string' || name.trim().length === 0) {
-      return res.status(400).json({ error: 'Name is required' });
+      return next(new ValidationError('Name is required'));
     }
     if (!Array.isArray(holdings) || holdings.length === 0) {
-      return res.status(400).json({ error: 'Holdings array is required and must not be empty' });
+      return next(new ValidationError('Holdings array is required and must not be empty'));
     }
 
     for (const h of holdings) {
       if (!h.ticker || typeof h.ticker !== 'string') {
-        return res.status(400).json({ error: 'Each holding must have a ticker string' });
+        return next(new ValidationError('Each holding must have a ticker string'));
       }
       if (typeof h.weight !== 'number' || h.weight < 0 || h.weight > 1) {
-        return res.status(400).json({ error: `Invalid weight for ${h.ticker}: must be 0–1` });
+        return next(new ValidationError(`Invalid weight for ${h.ticker}: must be 0–1`));
       }
     }
 
@@ -99,11 +100,11 @@ router.put('/portfolios/:id', async (req, res, next) => {
 
     if (holdings) {
       if (!Array.isArray(holdings) || holdings.length === 0) {
-        return res.status(400).json({ error: 'Holdings must be a non-empty array' });
+        return next(new ValidationError('Holdings must be a non-empty array'));
       }
       for (const h of holdings) {
         if (!h.ticker || typeof h.weight !== 'number' || h.weight < 0 || h.weight > 1) {
-          return res.status(400).json({ error: `Invalid holding: ${JSON.stringify(h)}` });
+          return next(new ValidationError(`Invalid holding: ${JSON.stringify(h)}`));
         }
       }
     }
@@ -161,10 +162,10 @@ router.post('/watchlists', async (req, res, next) => {
     const { name, symbols } = req.body;
 
     if (!name || typeof name !== 'string' || name.trim().length === 0) {
-      return res.status(400).json({ error: 'Name is required' });
+      return next(new ValidationError('Name is required'));
     }
     if (!Array.isArray(symbols) || symbols.length === 0) {
-      return res.status(400).json({ error: 'Symbols array is required and must not be empty' });
+      return next(new ValidationError('Symbols array is required and must not be empty'));
     }
 
     const watchlist = await createWatchlist({ name: name.trim(), symbols });
