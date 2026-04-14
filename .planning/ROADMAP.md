@@ -29,7 +29,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Stack traces and internal file paths never appear in API responses when NODE_ENV is production
   4. Browser dev tools show X-Frame-Options, X-Content-Type-Options, and Content-Security-Policy headers on every response without the pre-built SPA going blank
   5. Requests from unlisted origins are rejected with 403, and the quotes endpoint returns 429 after exceeding the per-minute limit
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — AppError class hierarchy + env validation (src/errors/AppError.js, src/config/env.js, .env.example)
+- [ ] 01-02-PLAN.md — Security middleware files (cors.js, rateLimiter.js, errorHandler.js, notFoundHandler.js)
+- [ ] 01-03-PLAN.md — Wire server.js + migrate api.js + portfolioStore.js typed errors
 
 ### Phase 2: Logging + Data Integrity
 **Goal**: Every request produces structured JSON log output with a correlation ID, and the stress dashboard never displays fallback/stale prices as live market data
@@ -70,7 +75,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation + Security | 0/TBD | Not started | - |
+| 1. Foundation + Security | 0/3 | Not started | - |
 | 2. Logging + Data Integrity | 0/TBD | Not started | - |
 | 3. Validation + Observability | 0/TBD | Not started | - |
 | 4. Test Coverage | 0/TBD | Not started | - |
