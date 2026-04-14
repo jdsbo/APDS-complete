@@ -9,14 +9,14 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 
 ### Error Handling
 
-- [ ] **ERR-01**: Server uses custom error classes (AppError, NotFoundError, ValidationError, UpstreamError) with HTTP status codes instead of string matching
+- [x] **ERR-01**: Server uses custom error classes (AppError, NotFoundError, ValidationError, UpstreamError) with HTTP status codes instead of string matching
 - [ ] **ERR-02**: Single global error handler middleware catches all errors and returns consistent JSON error responses
 - [ ] **ERR-03**: Error responses never leak stack traces or internal details in production
 
 ### Environment Config
 
-- [ ] **ENV-01**: Server validates all environment variables at startup and fails fast with clear messages if config is invalid
-- [ ] **ENV-02**: PORT, ALLOWED_ORIGINS, LOG_LEVEL, and NODE_ENV are configurable via environment variables with sensible defaults
+- [x] **ENV-01**: Server validates all environment variables at startup and fails fast with clear messages if config is invalid
+- [x] **ENV-02**: PORT, ALLOWED_ORIGINS, LOG_LEVEL, and NODE_ENV are configurable via environment variables with sensible defaults
 
 ### Security
 
@@ -79,11 +79,11 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| ERR-01 | Phase 1 | Pending |
+| ERR-01 | Phase 1 | Complete |
 | ERR-02 | Phase 1 | Pending |
 | ERR-03 | Phase 1 | Pending |
-| ENV-01 | Phase 1 | Pending |
-| ENV-02 | Phase 1 | Pending |
+| ENV-01 | Phase 1 | Complete |
+| ENV-02 | Phase 1 | Complete |
 | SEC-01 | Phase 1 | Pending |
 | SEC-02 | Phase 1 | Pending |
 | SEC-03 | Phase 1 | Pending |

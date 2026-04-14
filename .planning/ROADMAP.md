@@ -32,7 +32,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 3 plans
 
 Plans:
-- [ ] 01-01-PLAN.md — AppError class hierarchy + env validation (src/errors/AppError.js, src/config/env.js, .env.example)
+- [x] 01-01-PLAN.md — AppError class hierarchy + env validation (src/errors/AppError.js, src/config/env.js, .env.example)
 - [ ] 01-02-PLAN.md — Security middleware files (cors.js, rateLimiter.js, errorHandler.js, notFoundHandler.js)
 - [ ] 01-03-PLAN.md — Wire server.js + migrate api.js + portfolioStore.js typed errors
 
@@ -75,7 +75,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation + Security | 0/3 | Not started | - |
+| 1. Foundation + Security | 1/3 | In Progress|  |
 | 2. Logging + Data Integrity | 0/TBD | Not started | - |
 | 3. Validation + Observability | 0/TBD | Not started | - |
 | 4. Test Coverage | 0/TBD | Not started | - |
