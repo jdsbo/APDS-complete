@@ -63,9 +63,9 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 03-01-PLAN.md — Install zod, create src/schemas/ (quotesSchema, portfolioSchema, watchlistSchema), update ValidationError to 422
+- [x] 03-01-PLAN.md — Install zod, create src/schemas/ (quotesSchema, portfolioSchema, watchlistSchema), update ValidationError to 422
 - [ ] 03-02-PLAN.md — Wire Zod schemas into api.js routes, replace inline validation, add parseOrThrow helper
-- [ ] 03-03-PLAN.md — Enhanced GET /api/health with component checks + graceful shutdown in server.js
+- [x] 03-03-PLAN.md — Enhanced GET /api/health with component checks + graceful shutdown in server.js
 
 ### Phase 4: Test Coverage
 **Goal**: The hardened server has automated test coverage that catches regressions in stress calculation logic, file persistence, and the security/data contracts added in Phases 1-3
@@ -86,5 +86,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 |-------|----------------|--------|-----------|
 | 1. Foundation + Security | 3/3 | Complete | 2026-04-14 |
 | 2. Logging + Data Integrity | 2/2 | Complete | 2026-04-17 |
-| 3. Validation + Observability | 0/3 | Not started | - |
+| 3. Validation + Observability | 2/3 | In Progress|  |
 | 4. Test Coverage | 0/TBD | Not started | - |

@@ -45,8 +45,8 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 
 ### Observability
 
-- [ ] **OBS-01**: Health check endpoint reports component-level status (market data freshness, file storage, Yahoo Finance reachability) and returns 503 on degradation
-- [ ] **OBS-02**: Server handles SIGTERM/SIGINT with graceful shutdown — drains in-flight requests before exit
+- [x] **OBS-01**: Health check endpoint reports component-level status (market data freshness, file storage, Yahoo Finance reachability) and returns 503 on degradation
+- [x] **OBS-02**: Server handles SIGTERM/SIGINT with graceful shutdown — drains in-flight requests before exit
 
 ### Testing
 
@@ -97,8 +97,8 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 | VAL-01 | Phase 3 | Pending |
 | VAL-02 | Phase 3 | Pending |
 | VAL-03 | Phase 3 | Pending |
-| OBS-01 | Phase 3 | Pending |
-| OBS-02 | Phase 3 | Pending |
+| OBS-01 | Phase 3 | Complete |
+| OBS-02 | Phase 3 | Complete |
 | TEST-01 | Phase 4 | Pending |
 | TEST-02 | Phase 4 | Pending |
 | TEST-03 | Phase 4 | Pending |
