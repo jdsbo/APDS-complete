@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 04-test-coverage 04-01-PLAN.md
-last_updated: "2026-04-17T19:50:46.612Z"
+stopped_at: Completed 04-test-coverage 04-02-PLAN.md
+last_updated: "2026-04-17T19:50:53.102Z"
 last_activity: 2026-04-17
 progress:
   total_phases: 4
@@ -97,6 +97,8 @@ Recent decisions affecting current work:
 - [Phase 04-test-coverage]: Tests import pure functions directly via static ES import — no server startup or mocking required
 - [Phase 04-test-coverage]: flat(vix) helper creates full 4-symbol quotes object with zero changePercent — eliminates repetitive fixture boilerplate
 - [Phase 04-test-coverage]: Boundary tests cover both sides of every regime threshold (19/20, 39/40, 59/60, 79/80) — only top-level buildSignals scores are clamped to [0,100], subSignals are not
+- [Phase 04-test-coverage]: APDS_DATA_DIR env var added via nullish coalescing (??) not logical OR (||) — preserves false-y string edge cases
+- [Phase 04-test-coverage]: Dynamic import inside before() hook ensures env var is set before module-level DATA_DIR is evaluated
 
 ### Pending Todos
 
@@ -109,6 +111,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-17T19:50:40.703Z
-Stopped at: Completed 04-test-coverage 04-01-PLAN.md
+Last session: 2026-04-17T19:50:53.098Z
+Stopped at: Completed 04-test-coverage 04-02-PLAN.md
 Resume file: None
