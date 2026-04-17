@@ -30,7 +30,7 @@ Real-time portfolio stress scoring from live market data — investors must see 
 - [x] Error handling robustness (structured errors, proper HTTP status codes) — Validated in Phase 1
 - [x] Input validation improvements (portfolio updates, edge cases) — Validated in Phase 3
 - [x] Production readiness — structured logging (Phase 2), env config (Phase 1), graceful shutdown (Phase 3)
-- [ ] E2E test coverage for critical user flows
+- [x] E2E test coverage for critical user flows — Validated in Phase 4
 
 ### Out of Scope
 
@@ -81,4 +81,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-17 after Phase 3 completion*
+*Last updated: 2026-04-17 after Phase 4 completion — all phases complete*
