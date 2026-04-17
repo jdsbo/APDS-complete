@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { access, constants as fsConstants } from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { ZodError } from 'zod';
 import { buildReport } from '../services/reportBuilder.js';
 import { getQuotes, getQuotesForSymbols, getCacheMetadata } from '../services/marketData.js';
 import {
@@ -12,8 +13,23 @@ import {
 } from '../services/portfolioStore.js';
 import { quotesLimiter } from '../middleware/rateLimiter.js';
 import { ValidationError } from '../errors/AppError.js';
+import { quotesQuerySchema } from '../schemas/quotesSchema.js';
+import { portfolioCreateSchema, portfolioUpdateSchema } from '../schemas/portfolioSchema.js';
+import { watchlistCreateSchema, watchlistUpdateSchema } from '../schemas/watchlistSchema.js';
 
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
+
+function parseOrThrow(schema, data) {
+  try {
+    return schema.parse(data);
+  } catch (err) {
+    if (err instanceof ZodError) {
+      const msg = err.issues.map(i => `${i.path.join('.') || 'value'}: ${i.message}`).join('; ');
+      throw new ValidationError(msg);
+    }
+    throw err;
+  }
+}
 
 const router = Router();
 
@@ -98,9 +114,7 @@ router.get('/defense-report', async (req, res, next) => {
 
 router.get('/quotes', quotesLimiter, async (req, res, next) => {
   try {
-    const symbols = req.query.symbols
-      ? req.query.symbols.split(',').map(s => s.trim().toUpperCase())
-      : null;
+    const { symbols } = parseOrThrow(quotesQuerySchema, req.query);
 
     if (symbols) {
       // Symbol-specific path: getQuotesForSymbols returns raw quotes object (no metadata)
@@ -139,25 +153,8 @@ router.get('/portfolios/:id', async (req, res, next) => {
 
 router.post('/portfolios', async (req, res, next) => {
   try {
-    const { name, holdings } = req.body;
-
-    if (!name || typeof name !== 'string' || name.trim().length === 0) {
-      return next(new ValidationError('Name is required'));
-    }
-    if (!Array.isArray(holdings) || holdings.length === 0) {
-      return next(new ValidationError('Holdings array is required and must not be empty'));
-    }
-
-    for (const h of holdings) {
-      if (!h.ticker || typeof h.ticker !== 'string') {
-        return next(new ValidationError('Each holding must have a ticker string'));
-      }
-      if (typeof h.weight !== 'number' || h.weight < 0 || h.weight > 1) {
-        return next(new ValidationError(`Invalid weight for ${h.ticker}: must be 0–1`));
-      }
-    }
-
-    const portfolio = await createPortfolio({ name: name.trim(), holdings });
+    const { name, holdings } = parseOrThrow(portfolioCreateSchema, req.body);
+    const portfolio = await createPortfolio({ name, holdings });
     res.status(201).json(portfolio);
   } catch (err) {
     next(err);
@@ -166,23 +163,8 @@ router.post('/portfolios', async (req, res, next) => {
 
 router.put('/portfolios/:id', async (req, res, next) => {
   try {
-    const { name, holdings } = req.body;
-
-    if (holdings) {
-      if (!Array.isArray(holdings) || holdings.length === 0) {
-        return next(new ValidationError('Holdings must be a non-empty array'));
-      }
-      for (const h of holdings) {
-        if (!h.ticker || typeof h.weight !== 'number' || h.weight < 0 || h.weight > 1) {
-          return next(new ValidationError(`Invalid holding: ${JSON.stringify(h)}`));
-        }
-      }
-    }
-
-    const updated = await updatePortfolio(req.params.id, {
-      name: name?.trim(),
-      holdings,
-    });
+    const { name, holdings } = parseOrThrow(portfolioUpdateSchema, req.body);
+    const updated = await updatePortfolio(req.params.id, { name, holdings });
     res.json(updated);
   } catch (err) {
     next(err);
@@ -229,16 +211,8 @@ router.get('/watchlists/:id', async (req, res, next) => {
 
 router.post('/watchlists', async (req, res, next) => {
   try {
-    const { name, symbols } = req.body;
-
-    if (!name || typeof name !== 'string' || name.trim().length === 0) {
-      return next(new ValidationError('Name is required'));
-    }
-    if (!Array.isArray(symbols) || symbols.length === 0) {
-      return next(new ValidationError('Symbols array is required and must not be empty'));
-    }
-
-    const watchlist = await createWatchlist({ name: name.trim(), symbols });
+    const { name, symbols } = parseOrThrow(watchlistCreateSchema, req.body);
+    const watchlist = await createWatchlist({ name, symbols });
     res.status(201).json(watchlist);
   } catch (err) {
     next(err);
@@ -247,11 +221,8 @@ router.post('/watchlists', async (req, res, next) => {
 
 router.put('/watchlists/:id', async (req, res, next) => {
   try {
-    const { name, symbols } = req.body;
-    const updated = await updateWatchlist(req.params.id, {
-      name: name?.trim(),
-      symbols,
-    });
+    const { name, symbols } = parseOrThrow(watchlistUpdateSchema, req.body);
+    const updated = await updateWatchlist(req.params.id, { name, symbols });
     res.json(updated);
   } catch (err) {
     next(err);
