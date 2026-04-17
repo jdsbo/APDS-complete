@@ -6,7 +6,8 @@ import { computeStressScore } from './stressEngine.js';
 import { NotFoundError, ValidationError } from '../errors/AppError.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, '..', '..', 'data');
+const DATA_DIR = process.env.APDS_DATA_DIR
+  ?? path.join(__dirname, '..', '..', 'data');
 const PORTFOLIOS_FILE = path.join(DATA_DIR, 'portfolios.json');
 const WATCHLISTS_FILE = path.join(DATA_DIR, 'watchlists.json');
 
