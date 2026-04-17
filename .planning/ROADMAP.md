@@ -56,11 +56,16 @@ Plans:
 **Depends on**: Phase 2
 **Requirements**: VAL-01, VAL-02, VAL-03, OBS-01, OBS-02
 **Success Criteria** (what must be TRUE):
-  1. A GET /api/quotes request with more than 50 symbols returns 400 with a validation error message before any Yahoo Finance calls are made
+  1. A GET /api/quotes request with more than 50 symbols returns 422 with a validation error message before any Yahoo Finance calls are made
   2. A POST /api/portfolios with missing name or invalid holdings returns 422 with field-level error details
   3. GET /api/health returns component-level status for marketData, fileStorage, and upstreamApi, and returns HTTP 503 (not 200) when any component is degraded
   4. Sending SIGTERM causes the server to finish in-flight requests and exit cleanly within 10 seconds rather than dropping connections
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 03-01-PLAN.md — Install zod, create src/schemas/ (quotesSchema, portfolioSchema, watchlistSchema), update ValidationError to 422
+- [ ] 03-02-PLAN.md — Wire Zod schemas into api.js routes, replace inline validation, add parseOrThrow helper
+- [ ] 03-03-PLAN.md — Enhanced GET /api/health with component checks + graceful shutdown in server.js
 
 ### Phase 4: Test Coverage
 **Goal**: The hardened server has automated test coverage that catches regressions in stress calculation logic, file persistence, and the security/data contracts added in Phases 1-3
@@ -80,6 +85,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation + Security | 3/3 | Complete | 2026-04-14 |
-| 2. Logging + Data Integrity | 1/2 | In Progress|  |
-| 3. Validation + Observability | 0/TBD | Not started | - |
+| 2. Logging + Data Integrity | 2/2 | Complete | 2026-04-17 |
+| 3. Validation + Observability | 0/3 | Not started | - |
 | 4. Test Coverage | 0/TBD | Not started | - |
