@@ -11,12 +11,14 @@ import { apiLimiter } from './src/middleware/rateLimiter.js';
 import { errorHandler } from './src/middleware/errorHandler.js';
 import { notFoundHandler } from './src/middleware/notFoundHandler.js';
 import apiRouter from './src/routes/api.js';
+import { httpLogger, logger } from './src/middleware/logger.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 
 app.set('trust proxy', 1);
 
+app.use(httpLogger);
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors(buildCorsOptions()));
 app.use('/api', apiLimiter);
@@ -33,5 +35,5 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 app.listen(config.PORT, () =>
-  console.log(`APDS running on http://localhost:${config.PORT}`)
+  logger.info({ port: config.PORT }, 'APDS running')
 );
