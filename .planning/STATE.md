@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: executing
-stopped_at: Completed 03-validation-observability 03-01-PLAN.md
-last_updated: "2026-04-17T19:26:02.717Z"
+status: verifying
+stopped_at: Completed 03-validation-observability 03-02-PLAN.md
+last_updated: "2026-04-17T19:28:49.026Z"
 last_activity: 2026-04-17
 progress:
   total_phases: 4
-  completed_phases: 2
+  completed_phases: 3
   total_plans: 8
-  completed_plans: 7
+  completed_plans: 8
   percent: 0
 ---
 
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-04-14)
 
 Phase: 03 (validation-observability) — EXECUTING
 Plan: 3 of 3
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-04-17
 
 Progress: [░░░░░░░░░░] 0%
@@ -59,6 +59,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 02-logging-data-integrity P02 | 4min | 2 tasks | 3 files |
 | Phase 03-validation-observability P03 | 1min | 2 tasks | 2 files |
 | Phase 03-validation-observability P01 | 91s | 2 tasks | 6 files |
+| Phase 03-validation-observability P02 | 1min | 1 tasks | 1 files |
 
 ## Accumulated Context
 
@@ -88,6 +89,9 @@ Recent decisions affecting current work:
 - [Phase 03-validation-observability]: ValidationError uses HTTP 422 (Unprocessable Entity) not 400 — phase success criterion explicitly requires 422 with field-level error details
 - [Phase 03-validation-observability]: Zod schema files isolated from routes — import only zod, enabling independent unit testing
 - [Phase 03-validation-observability]: portfolioUpdateSchema = portfolioCreateSchema.partial() — single source of truth for field definitions
+- [Phase 03-validation-observability]: parseOrThrow placed at module level — single bridge function converting ZodError to ValidationError, not duplicated per handler
+- [Phase 03-validation-observability]: GET /quotes symbols validated pre-Yahoo Finance call: 51-symbol request returns 422 without touching upstream API (VAL-01)
+- [Phase 03-validation-observability]: PUT /watchlists/:id gained first-ever input validation via watchlistUpdateSchema — closes security gap (VAL-03)
 
 ### Pending Todos
 
@@ -100,6 +104,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-17T19:26:02.713Z
-Stopped at: Completed 03-validation-observability 03-01-PLAN.md
+Last session: 2026-04-17T19:28:49.023Z
+Stopped at: Completed 03-validation-observability 03-02-PLAN.md
 Resume file: None

@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [ ] **Phase 1: Foundation + Security** - Typed errors, env config validation, and security middleware (helmet, CORS, rate limiting)
 - [ ] **Phase 2: Logging + Data Integrity** - Replace console.log with pino, fix the fallback-as-live data bug, add freshness indicators
-- [ ] **Phase 3: Validation + Observability** - Zod input validation, enhanced health check, graceful shutdown
+- [x] **Phase 3: Validation + Observability** - Zod input validation, enhanced health check, graceful shutdown (completed 2026-04-17)
 - [ ] **Phase 4: Test Coverage** - Unit tests for stress core, integration tests for file persistence, E2E for security/data contracts
 
 ## Phase Details
@@ -64,7 +64,7 @@ Plans:
 
 Plans:
 - [x] 03-01-PLAN.md — Install zod, create src/schemas/ (quotesSchema, portfolioSchema, watchlistSchema), update ValidationError to 422
-- [ ] 03-02-PLAN.md — Wire Zod schemas into api.js routes, replace inline validation, add parseOrThrow helper
+- [x] 03-02-PLAN.md — Wire Zod schemas into api.js routes, replace inline validation, add parseOrThrow helper
 - [x] 03-03-PLAN.md — Enhanced GET /api/health with component checks + graceful shutdown in server.js
 
 ### Phase 4: Test Coverage
@@ -86,5 +86,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 |-------|----------------|--------|-----------|
 | 1. Foundation + Security | 3/3 | Complete | 2026-04-14 |
 | 2. Logging + Data Integrity | 2/2 | Complete | 2026-04-17 |
-| 3. Validation + Observability | 2/3 | In Progress|  |
+| 3. Validation + Observability | 3/3 | Complete   | 2026-04-17 |
 | 4. Test Coverage | 0/TBD | Not started | - |
