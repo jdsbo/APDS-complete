@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { buildReport } from '../services/reportBuilder.js';
-import { getQuotes, getQuotesForSymbols, isLiveData } from '../services/marketData.js';
+import { getQuotes, getQuotesForSymbols, getCacheMetadata } from '../services/marketData.js';
 import {
   getPortfolios, getPortfolio, createPortfolio,
   updatePortfolio, deletePortfolio, stressTestPortfolio,
@@ -15,7 +15,8 @@ const router = Router();
 // ─── Health ──────────────────────────────────────────────────────────────────
 
 router.get('/health', (_req, res) => {
-  res.json({ ok: true, live: isLiveData() });
+  const { isLive, cacheAge, dataSource } = getCacheMetadata();
+  res.json({ ok: true, live: isLive, cacheAge, dataSource });
 });
 
 // ─── Defense Report ──────────────────────────────────────────────────────────
@@ -37,11 +38,16 @@ router.get('/quotes', quotesLimiter, async (req, res, next) => {
       ? req.query.symbols.split(',').map(s => s.trim().toUpperCase())
       : null;
 
-    const quotes = symbols
-      ? await getQuotesForSymbols(symbols)
-      : await getQuotes();
-
-    res.json({ quotes, live: isLiveData() });
+    if (symbols) {
+      // Symbol-specific path: getQuotesForSymbols returns raw quotes object (no metadata)
+      const quotes = await getQuotesForSymbols(symbols);
+      const { isLive, cacheAge, dataSource } = getCacheMetadata();
+      res.json({ quotes, isLive, cacheAge, dataSource, warnings: [] });
+    } else {
+      // Tracked-symbols path: getQuotes returns enriched metadata
+      const { quotes, isLive, cacheAge, dataSource, warnings } = await getQuotes();
+      res.json({ quotes, isLive, cacheAge, dataSource, warnings });
+    }
   } catch (err) {
     next(err);
   }
@@ -130,7 +136,7 @@ router.delete('/portfolios/:id', async (req, res, next) => {
 
 router.get('/portfolios/:id/stress-test', async (req, res, next) => {
   try {
-    const quotes = await getQuotes();
+    const { quotes } = await getQuotes();
     const result = await stressTestPortfolio(req.params.id, quotes);
     res.json(result);
   } catch (err) {
