@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: executing
-stopped_at: Completed 03-validation-observability 03-03-PLAN.md
-last_updated: "2026-04-17T19:25:35.392Z"
+stopped_at: Completed 03-validation-observability 03-01-PLAN.md
+last_updated: "2026-04-17T19:26:02.717Z"
 last_activity: 2026-04-17
 progress:
   total_phases: 4
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-04-14)
 ## Current Position
 
 Phase: 03 (validation-observability) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-04-17
 
@@ -58,6 +58,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 02-logging-data-integrity P01 | 79 | 2 tasks | 5 files |
 | Phase 02-logging-data-integrity P02 | 4min | 2 tasks | 3 files |
 | Phase 03-validation-observability P03 | 1min | 2 tasks | 2 files |
+| Phase 03-validation-observability P01 | 91s | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -84,6 +85,9 @@ Recent decisions affecting current work:
 - [Phase 03-validation-observability]: Promise.allSettled (not Promise.all) used for health checks — one failing component must not crash the endpoint
 - [Phase 03-validation-observability]: upstreamApi probe returns degraded not error on network failure — server can still serve cached data
 - [Phase 03-validation-observability]: Both AbortController and force-exit timeouts use .unref() — prevents timer from holding event loop after clean exit
+- [Phase 03-validation-observability]: ValidationError uses HTTP 422 (Unprocessable Entity) not 400 — phase success criterion explicitly requires 422 with field-level error details
+- [Phase 03-validation-observability]: Zod schema files isolated from routes — import only zod, enabling independent unit testing
+- [Phase 03-validation-observability]: portfolioUpdateSchema = portfolioCreateSchema.partial() — single source of truth for field definitions
 
 ### Pending Todos
 
@@ -96,6 +100,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-17T19:25:35.389Z
-Stopped at: Completed 03-validation-observability 03-03-PLAN.md
+Last session: 2026-04-17T19:26:02.713Z
+Stopped at: Completed 03-validation-observability 03-01-PLAN.md
 Resume file: None

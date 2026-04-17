@@ -39,9 +39,9 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 
 ### Input Validation
 
-- [ ] **VAL-01**: Quotes endpoint enforces max symbol count (50) to prevent unbounded Yahoo Finance fan-out
-- [ ] **VAL-02**: Portfolio creation/update validates name, holdings, and weight sum via Zod schemas
-- [ ] **VAL-03**: Watchlist creation/update validates name and symbols array via Zod schemas
+- [x] **VAL-01**: Quotes endpoint enforces max symbol count (50) to prevent unbounded Yahoo Finance fan-out
+- [x] **VAL-02**: Portfolio creation/update validates name, holdings, and weight sum via Zod schemas
+- [x] **VAL-03**: Watchlist creation/update validates name and symbols array via Zod schemas
 
 ### Observability
 
@@ -94,9 +94,9 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 | DATA-01 | Phase 2 | Complete |
 | DATA-02 | Phase 2 | Complete |
 | DATA-03 | Phase 2 | Complete |
-| VAL-01 | Phase 3 | Pending |
-| VAL-02 | Phase 3 | Pending |
-| VAL-03 | Phase 3 | Pending |
+| VAL-01 | Phase 3 | Complete |
+| VAL-02 | Phase 3 | Complete |
+| VAL-03 | Phase 3 | Complete |
 | OBS-01 | Phase 3 | Complete |
 | OBS-02 | Phase 3 | Complete |
 | TEST-01 | Phase 4 | Pending |
