@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: verifying
-stopped_at: Completed 03-validation-observability 03-02-PLAN.md
-last_updated: "2026-04-17T19:33:35.189Z"
+status: executing
+stopped_at: Completed 04-test-coverage 04-01-PLAN.md
+last_updated: "2026-04-17T19:50:46.612Z"
 last_activity: 2026-04-17
 progress:
   total_phases: 4
   completed_phases: 3
-  total_plans: 8
-  completed_plans: 8
+  total_plans: 11
+  completed_plans: 10
   percent: 0
 ---
 
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-14)
 
 **Core value:** Real-time portfolio stress scoring from live market data — investors must see an accurate, up-to-date stress assessment with actionable signals at any moment.
-**Current focus:** Phase 03 — validation-observability
+**Current focus:** Phase 04 — test-coverage
 
 ## Current Position
 
-Phase: 4
-Plan: Not started
-Status: Phase complete — ready for verification
+Phase: 04 (test-coverage) — EXECUTING
+Plan: 3 of 3
+Status: Ready to execute
 Last activity: 2026-04-17
 
 Progress: [░░░░░░░░░░] 0%
@@ -60,6 +60,8 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 03-validation-observability P03 | 1min | 2 tasks | 2 files |
 | Phase 03-validation-observability P01 | 91s | 2 tasks | 6 files |
 | Phase 03-validation-observability P02 | 1min | 1 tasks | 1 files |
+| Phase 04-test-coverage P01 | 1min | 1 tasks | 1 files |
+| Phase 04-test-coverage P02 | 57s | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -92,6 +94,9 @@ Recent decisions affecting current work:
 - [Phase 03-validation-observability]: parseOrThrow placed at module level — single bridge function converting ZodError to ValidationError, not duplicated per handler
 - [Phase 03-validation-observability]: GET /quotes symbols validated pre-Yahoo Finance call: 51-symbol request returns 422 without touching upstream API (VAL-01)
 - [Phase 03-validation-observability]: PUT /watchlists/:id gained first-ever input validation via watchlistUpdateSchema — closes security gap (VAL-03)
+- [Phase 04-test-coverage]: Tests import pure functions directly via static ES import — no server startup or mocking required
+- [Phase 04-test-coverage]: flat(vix) helper creates full 4-symbol quotes object with zero changePercent — eliminates repetitive fixture boilerplate
+- [Phase 04-test-coverage]: Boundary tests cover both sides of every regime threshold (19/20, 39/40, 59/60, 79/80) — only top-level buildSignals scores are clamped to [0,100], subSignals are not
 
 ### Pending Todos
 
@@ -104,6 +109,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-04-17T19:28:49.023Z
-Stopped at: Completed 03-validation-observability 03-02-PLAN.md
+Last session: 2026-04-17T19:50:40.703Z
+Stopped at: Completed 04-test-coverage 04-01-PLAN.md
 Resume file: None
