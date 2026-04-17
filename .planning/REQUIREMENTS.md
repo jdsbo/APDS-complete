@@ -52,7 +52,7 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 
 - [x] **TEST-01**: Unit tests cover stress calculation core (computeStressScore, computeRegime, buildSignals) with boundary inputs
 - [x] **TEST-02**: Integration tests verify portfolio and watchlist CRUD against real temp-directory JSON files
-- [ ] **TEST-03**: E2E tests validate security headers, rate limit headers, isLive flag, and error response shape
+- [x] **TEST-03**: E2E tests validate security headers, rate limit headers, isLive flag, and error response shape
 
 ## v2 Requirements
 
@@ -101,7 +101,7 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 | OBS-02 | Phase 3 | Complete |
 | TEST-01 | Phase 4 | Complete |
 | TEST-02 | Phase 4 | Complete |
-| TEST-03 | Phase 4 | Pending |
+| TEST-03 | Phase 4 | Complete |
 
 **Coverage:**
 - v1 requirements: 23 total
