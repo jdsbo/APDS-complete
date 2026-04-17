@@ -34,6 +34,28 @@ app.get('*', (_req, res) =>
 app.use(notFoundHandler);
 app.use(errorHandler);
 
-app.listen(config.PORT, () =>
+const server = app.listen(config.PORT, () =>
   logger.info({ port: config.PORT }, 'APDS running')
 );
+
+function shutdown(signal) {
+  logger.info({ signal }, 'Shutdown signal received — draining connections');
+  server.close(err => {
+    if (err) {
+      logger.error({ err }, 'Error during graceful shutdown');
+      process.exit(1);
+    }
+    logger.info('All connections drained — exiting cleanly');
+    process.exit(0);
+  });
+
+  // Force-exit if drain takes longer than 10 seconds
+  // .unref() removes this timer from the event loop so it doesn't prevent clean exit
+  setTimeout(() => {
+    logger.warn('Graceful shutdown timeout exceeded — forcing exit');
+    process.exit(1);
+  }, 10_000).unref();
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT',  () => shutdown('SIGINT'));
