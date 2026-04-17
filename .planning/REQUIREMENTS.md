@@ -27,9 +27,9 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 
 ### Logging
 
-- [ ] **LOG-01**: All console.log/console.error calls are replaced with structured pino logger producing JSON output
-- [ ] **LOG-02**: Every HTTP request gets a correlation ID for tracing through logs
-- [ ] **LOG-03**: Development mode uses human-readable pino-pretty output; production uses JSON
+- [x] **LOG-01**: All console.log/console.error calls are replaced with structured pino logger producing JSON output
+- [x] **LOG-02**: Every HTTP request gets a correlation ID for tracing through logs
+- [x] **LOG-03**: Development mode uses human-readable pino-pretty output; production uses JSON
 
 ### Data Integrity
 
@@ -88,9 +88,9 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 | SEC-02 | Phase 1 | Complete |
 | SEC-03 | Phase 1 | Complete |
 | SEC-04 | Phase 1 | Complete |
-| LOG-01 | Phase 2 | Pending |
-| LOG-02 | Phase 2 | Pending |
-| LOG-03 | Phase 2 | Pending |
+| LOG-01 | Phase 2 | Complete |
+| LOG-02 | Phase 2 | Complete |
+| LOG-03 | Phase 2 | Complete |
 | DATA-01 | Phase 2 | Pending |
 | DATA-02 | Phase 2 | Pending |
 | DATA-03 | Phase 2 | Pending |

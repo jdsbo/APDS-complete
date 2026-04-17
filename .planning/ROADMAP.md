@@ -48,7 +48,7 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — Create pino logger singleton + wire into server.js + add req.log.error to errorHandler.js
+- [x] 02-01-PLAN.md — Create pino logger singleton + wire into server.js + add req.log.error to errorHandler.js
 - [ ] 02-02-PLAN.md — Fix marketData.js isLiveData() + enrich getQuotes() return + update all callers (api.js, reportBuilder.js)
 
 ### Phase 3: Validation + Observability
@@ -80,6 +80,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation + Security | 3/3 | Complete | 2026-04-14 |
-| 2. Logging + Data Integrity | 0/2 | Not started | - |
+| 2. Logging + Data Integrity | 1/2 | In Progress|  |
 | 3. Validation + Observability | 0/TBD | Not started | - |
 | 4. Test Coverage | 0/TBD | Not started | - |
