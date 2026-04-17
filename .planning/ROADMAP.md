@@ -75,7 +75,12 @@ Plans:
   1. Running the test suite produces passing unit tests for computeStressScore, computeRegime, and buildSignals including boundary inputs (VIX=0, VIX=80, missing symbols)
   2. Integration tests create, read, update, and delete portfolios and watchlists against real temp-directory JSON files and pass without network access
   3. E2E tests assert that security headers are present, rate limit response headers appear on 429 responses, isLive is a boolean in quote responses, and error responses always have the expected JSON shape
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 04-01-PLAN.md — Unit tests for stressEngine.js (computeStressScore, computeRegime, buildSignals with boundary inputs)
+- [ ] 04-02-PLAN.md — APDS_DATA_DIR env-var override in portfolioStore.js + integration tests for portfolio and watchlist CRUD
+- [ ] 04-03-PLAN.md — Playwright security.spec.mjs (headers, rate limit, isLive, error shape) + webServer config + npm test scripts
 
 ## Progress
 
@@ -87,4 +92,4 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 | 1. Foundation + Security | 3/3 | Complete | 2026-04-14 |
 | 2. Logging + Data Integrity | 2/2 | Complete | 2026-04-17 |
 | 3. Validation + Observability | 3/3 | Complete   | 2026-04-17 |
-| 4. Test Coverage | 0/TBD | Not started | - |
+| 4. Test Coverage | 0/3 | Not started | - |
