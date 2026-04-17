@@ -45,7 +45,11 @@ Plans:
   2. Development startup produces human-readable colored terminal output; production startup produces raw JSON
   3. The API response for quotes and defense report includes isLive, cacheAge, and dataSource fields so the caller knows data freshness
   4. When Yahoo Finance is unreachable and fallback prices are used, API responses include a non-empty warnings array stating that prices are not live
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — Create pino logger singleton + wire into server.js + add req.log.error to errorHandler.js
+- [ ] 02-02-PLAN.md — Fix marketData.js isLiveData() + enrich getQuotes() return + update all callers (api.js, reportBuilder.js)
 
 ### Phase 3: Validation + Observability
 **Goal**: Invalid inputs are rejected at the API boundary with clear error messages, the health endpoint reports true component status, and the server shuts down cleanly without dropping in-flight requests
@@ -75,7 +79,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation + Security | 2/3 | In Progress|  |
-| 2. Logging + Data Integrity | 0/TBD | Not started | - |
+| 1. Foundation + Security | 3/3 | Complete | 2026-04-14 |
+| 2. Logging + Data Integrity | 0/2 | Not started | - |
 | 3. Validation + Observability | 0/TBD | Not started | - |
 | 4. Test Coverage | 0/TBD | Not started | - |
