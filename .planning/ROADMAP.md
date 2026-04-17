@@ -49,7 +49,7 @@ Plans:
 
 Plans:
 - [x] 02-01-PLAN.md — Create pino logger singleton + wire into server.js + add req.log.error to errorHandler.js
-- [ ] 02-02-PLAN.md — Fix marketData.js isLiveData() + enrich getQuotes() return + update all callers (api.js, reportBuilder.js)
+- [x] 02-02-PLAN.md — Fix marketData.js isLiveData() + enrich getQuotes() return + update all callers (api.js, reportBuilder.js)
 
 ### Phase 3: Validation + Observability
 **Goal**: Invalid inputs are rejected at the API boundary with clear error messages, the health endpoint reports true component status, and the server shuts down cleanly without dropping in-flight requests

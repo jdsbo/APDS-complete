@@ -33,9 +33,9 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 
 ### Data Integrity
 
-- [ ] **DATA-01**: isLiveData() correctly reflects quote freshness based on cache TTL, not just cache existence
-- [ ] **DATA-02**: API responses include isLive, cacheAge, and dataSource fields so consumers know data freshness
-- [ ] **DATA-03**: Fallback/stale data responses include warnings array alerting that prices are not live
+- [x] **DATA-01**: isLiveData() correctly reflects quote freshness based on cache TTL, not just cache existence
+- [x] **DATA-02**: API responses include isLive, cacheAge, and dataSource fields so consumers know data freshness
+- [x] **DATA-03**: Fallback/stale data responses include warnings array alerting that prices are not live
 
 ### Input Validation
 
@@ -91,9 +91,9 @@ Requirements for production hardening milestone. Each maps to roadmap phases.
 | LOG-01 | Phase 2 | Complete |
 | LOG-02 | Phase 2 | Complete |
 | LOG-03 | Phase 2 | Complete |
-| DATA-01 | Phase 2 | Pending |
-| DATA-02 | Phase 2 | Pending |
-| DATA-03 | Phase 2 | Pending |
+| DATA-01 | Phase 2 | Complete |
+| DATA-02 | Phase 2 | Complete |
+| DATA-03 | Phase 2 | Complete |
 | VAL-01 | Phase 3 | Pending |
 | VAL-02 | Phase 3 | Pending |
 | VAL-03 | Phase 3 | Pending |
