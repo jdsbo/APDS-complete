@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Smart Advisor
 status: executing
-stopped_at: Completed 08-01-PLAN.md (frontend scaffold). React 19 + Vite 8 + dev proxy + design tokens + apiClient + Zustand + /api/version + cache headers all in place. Ready for 08-02 wizard.
-last_updated: "2026-04-18T23:15:23.653Z"
+stopped_at: Completed 08-02-PLAN.md (7-question Investment Strategy Wizard). Pure logic + 16 components + 7 Playwright E2E tests. P-WZ-1..4 all proven. 161 backend + 61 frontend Vitest + 7 wizard E2E + 17 personas E2E + 3 frontend-scaffold E2E all green. Bundle 118.84 KB gzipped (+22 KB delta). Ready for 08-03 dashboard.
+last_updated: "2026-04-18T23:36:32.088Z"
 last_activity: 2026-04-18
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 6
-  completed_plans: 4
+  completed_plans: 5
   percent: 50
 ---
 
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Phase: 08 (Frontend — React+Vite, Wizard, Dashboard, Integration) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-04-18
 
@@ -53,6 +53,7 @@ Progress: [█████░░░░░] 50% (1 of 2 phases complete; Phase 07
 
 *Updated after each plan completion*
 | Phase 08-frontend-react-vite-wizard-dashboard-integration P01 | 11m 5s | 3 tasks | 38 files |
+| Phase 08-frontend-react-vite-wizard-dashboard-integration P02 | 14m 12s | 3 tasks | 29 files |
 
 ## Accumulated Context
 
@@ -92,6 +93,16 @@ Progress: [█████░░░░░] 50% (1 of 2 phases complete; Phase 07
 - USE_LEGACY_SPA env var defaults false → serves frontend/dist/, =true serves public/ (D-01 staged flip — delete public/ in v2.0.1 once stable) (08-01)
 - Differentiated cache headers via setHeaders callback in express.static: index.html `no-cache, must-revalidate`, /assets/* `public, max-age=31536000, immutable` (P-FE-5, 08-01)
 - envPrefix:['VITE_'] explicit in vite.config.js + grep guard in Playwright smoke test (P-FE-1, 08-01) — backend secrets like NEWSAPI_KEY can never accidentally bundle into client JS
+- Wizard pure logic (mapAnswersToPersona, computeStepSequence, wizardSchema, draftPersistence) lives under pages/Wizard/lib/ — unit-testable without React, separate from container/component layer (08-02)
+- P-WZ-1 acceptance proven by Set.size === 5 over 5 canonical archetypes (young aggressive / pre-retiree conservative / mid-career moderate / institutional moderate / old-aggressive-clamped) — explicit Vitest assertion prevents regression to all-moderate trivial mapping (08-02)
+- Wizard step components are pure presentation: only WizardContainer reads/writes the store; step components receive { answers, onAnswer, onNext, onBack, validationError, isFirstStep } props — single-orchestrator pattern over per-component store bindings (P-ST-1, 08-02)
+- computeStepSequence is pure on answers: changing age via Back from 30-44 to 18-29 dynamically inserts retirementHorizon on next render — no stale step indices, no special re-routing logic (P-WZ-4, 08-02)
+- WIZARD_SCHEMA_VERSION = 1 discriminates stored-draft compatibility; loadDraft auto-discards on mismatch — avoids confusing "resume this old format" UX (P-WZ-2, 08-02)
+- Wizard draft reuses Zustand persist key 'apds-app-v1' (not separate apds-wizard-draft-v1) — one localStorage write path, one schemaVersion field, simpler invalidation. (08-01 SUMMARY flagged this; 08-02 chose unification.)
+- RadioGroup uses visually-hidden native <input type="radio"> + clickable <label> — preserves screen-reader semantics + keyboard arrow-key cycling + focus-visible. Trade-off: Playwright getByLabel().click() trips because the label intercepts pointer events; tests use clickOption(page, labelText) helper (08-02)
+- DEPLOY_TEMPLATES_PREVIEW in WizardPreview is a 5-bucket (equity/bond/gold/cash/intl) mirror of the server's 9-field DEPLOY_TEMPLATES — preview shows the user-facing aggregate, backend is authoritative for the actual config (08-02)
+- WizardSuccess auto-navigates to /dashboard?persona=<id> after 2s via setTimeout + cleanup; setActivePersona is also called on mutation onSuccess so dashboard mounts with new persona pre-selected without depending on URL parsing (08-02)
+- Playwright trap: visually-hidden input + label-on-top → getByLabel().click() times out; use locator('label', {hasText}).click() instead (08-02)
 
 ### Carried forward from v1.1
 
@@ -111,6 +122,6 @@ None captured via /gsd:add-todo.
 
 ## Session Continuity
 
-Last session: 2026-04-18T23:15:23.650Z
-Stopped at: Completed 08-01-PLAN.md (frontend scaffold). React 19 + Vite 8 + dev proxy + design tokens + apiClient + Zustand + /api/version + cache headers all in place. Ready for 08-02 wizard.
+Last session: 2026-04-18T23:36:32.085Z
+Stopped at: Completed 08-02-PLAN.md (7-question Investment Strategy Wizard). Pure logic + 16 components + 7 Playwright E2E tests. P-WZ-1..4 all proven. 161 backend + 61 frontend Vitest + 7 wizard E2E + 17 personas E2E + 3 frontend-scaffold E2E all green. Bundle 118.84 KB gzipped (+22 KB delta). Ready for 08-03 dashboard.
 Resume file: None

@@ -9,11 +9,11 @@ Requirements for the v2.0 Smart Advisor milestone — wizard-guided persona crea
 
 ### Investment Strategy Wizard
 
-- [ ] **WIZ-01**: User can complete a 7-question wizard (age, capital, horizon, downturn reaction, goal, investor type, experience) that maps answers to `{riskTolerance, capital, investorType}` for a v1.1 custom persona
-- [ ] **WIZ-02**: Wizard progress persists to localStorage (versioned key) — user can resume after refresh or returning later
-- [ ] **WIZ-03**: Wizard shows a results preview (derived persona + deployConfig template) before committing via `POST /api/personas`
-- [ ] **WIZ-04**: Wizard branches conditionally on age — if age <30, additional long-term goal question; if age >60, aggressive riskTolerance is hidden
-- [ ] **WIZ-05**: Wizard completion creates a custom persona using the existing v1.1 CRUD endpoint — no new persistence layer
+- [x] **WIZ-01**: User can complete a 7-question wizard (age, capital, horizon, downturn reaction, goal, investor type, experience) that maps answers to `{riskTolerance, capital, investorType}` for a v1.1 custom persona
+- [x] **WIZ-02**: Wizard progress persists to localStorage (versioned key) — user can resume after refresh or returning later
+- [x] **WIZ-03**: Wizard shows a results preview (derived persona + deployConfig template) before committing via `POST /api/personas`
+- [x] **WIZ-04**: Wizard branches conditionally on age — if age <30, additional long-term goal question; if age >60, aggressive riskTolerance is hidden
+- [x] **WIZ-05**: Wizard completion creates a custom persona using the existing v1.1 CRUD endpoint — no new persistence layer
 
 ### Monte Carlo Growth Forecast
 
@@ -91,11 +91,11 @@ See `.planning/milestones/v1.0-*` and `.planning/milestones/v1.1-*` for archived
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| WIZ-01 | Phase 8 | Pending |
-| WIZ-02 | Phase 8 | Pending |
-| WIZ-03 | Phase 8 | Pending |
-| WIZ-04 | Phase 8 | Pending |
-| WIZ-05 | Phase 8 | Pending |
+| WIZ-01 | Phase 8 | Complete |
+| WIZ-02 | Phase 8 | Complete |
+| WIZ-03 | Phase 8 | Complete |
+| WIZ-04 | Phase 8 | Complete |
+| WIZ-05 | Phase 8 | Complete |
 | FCST-01 | Phase 7 | Complete |
 | FCST-02 | Phase 7 | Complete |
 | FCST-03 | Phase 7 | Complete |
