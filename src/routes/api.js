@@ -110,7 +110,9 @@ router.get('/health', async (_req, res) => {
 
 router.get('/defense-report', async (req, res, next) => {
   try {
-    const report = await buildReport(req.query.persona || 'retail');
+    const personaId = req.query.persona || 'retail';
+    const persona = await resolvePersona(personaId);
+    const report = await buildReport(personaId, persona);
     res.json(report);
   } catch (err) {
     next(err);

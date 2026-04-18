@@ -24,7 +24,7 @@ export async function buildReport(personaId = 'retail', overridePersona = null) 
 
   return {
     timestamp: new Date().toISOString(),
-    persona: overridePersona ?? PERSONAS[personaId] ?? PERSONAS.retail,
+    persona: overridePersona ?? PERSONAS[personaId],
 
     stressScore: {
       score,
