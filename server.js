@@ -34,6 +34,10 @@ app.get('*', (_req, res) =>
 app.use(notFoundHandler);
 app.use(errorHandler);
 
+if (!config.NEWSAPI_KEY) {
+  logger.warn('NEWSAPI_KEY not configured — news signals feature will return { signal: "unavailable", reason: "api_key_missing" }');
+}
+
 const server = app.listen(config.PORT, () =>
   logger.info({ port: config.PORT }, 'APDS running')
 );

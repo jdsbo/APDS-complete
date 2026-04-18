@@ -17,3 +17,21 @@ export const quotesLimiter = rateLimit({
   legacyHeaders: false,
   message: { status: 429, message: 'Quote requests throttled — try again shortly.', code: 'RATE_LIMITED' },
 });
+
+// News signal limiter — protects NewsAPI 100/day upstream quota. 10 req/min per IP.
+export const newsLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { status: 429, message: 'News request throttled — try again shortly.', code: 'RATE_LIMITED' },
+});
+
+// Forecast limiter — Monte Carlo is CPU-bound. 20 req/min per IP.
+export const forecastLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { status: 429, message: 'Forecast request throttled — try again shortly.', code: 'RATE_LIMITED' },
+});
