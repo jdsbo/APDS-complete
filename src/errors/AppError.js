@@ -29,3 +29,9 @@ export class UpstreamError extends AppError {
     super(message, 502, 'UPSTREAM_ERROR');
   }
 }
+
+export class ForbiddenError extends AppError {
+  constructor(message = 'Forbidden') {
+    super(message, 403, 'PRESET_IMMUTABLE');
+  }
+}
