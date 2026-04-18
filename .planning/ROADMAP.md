@@ -50,7 +50,7 @@ See `.planning/milestones/v1.1-ROADMAP.md` for full details.
   4. News caching protects the NewsAPI 100/day free-tier quota — 30-min per-ticker TTL plus a daily budget counter; at 95/100 the service fails soft with `{signal: 'unavailable', reason: 'quota_exhausted'}` and when `NEWSAPI_KEY` is missing returns `{signal: 'unavailable', reason: 'api_key_missing'}` instead of crashing
   5. Backend builds and all v1.0 + v1.1 behavior remains intact — `src/routes/api.js` is explicitly deleted and split into per-resource files (health, quotes, reports, portfolios, watchlists, personas, forecast, signals) with an `index.js` mounter, Node engine is `^20.19 || >=22.12`, new env vars (`NEWSAPI_KEY`, `SIMULATION_RUNS` [max 2000], `NEWS_CACHE_TTL_MS`, `NEWS_DAILY_LIMIT`, `HISTORICAL_CACHE_TTL_MS`) are validated on startup, and `/api/signals/*` is rate-limited to 10/min while `/api/forecast/*` is rate-limited to 20/min
 **Plans**: 3 plans
-  - [ ] 07-01-PLAN.md — Infrastructure: Node engine bump, route split, env vars, rate limiters (INF-01..04) [wave 1]
+  - [x] 07-01-PLAN.md — Infrastructure: Node engine bump, route split, env vars, rate limiters (INF-01..04) [wave 1]
   - [ ] 07-02-PLAN.md — Forecast service: Monte Carlo + historical cache + endpoints (FCST-01..06) [wave 2]
   - [ ] 07-03-PLAN.md — News + Signals service: NewsAPI fetcher + keyword sentiment + endpoints (SIG-01..04, SIG-07) [wave 3]
 
@@ -110,7 +110,7 @@ Phases execute in numeric order: 7 → 8
 | 4. Test Coverage | v1.0 | 3/3 | Complete | 2026-04-17 |
 | 5. Schema + Store + Report Integration | v1.1 | 2/2 | Complete | 2026-04-18 |
 | 6. Routes + Preset Protection | v1.1 | 2/2 | Complete | 2026-04-18 |
-| 7. Backend — Forecast, Signals, Infrastructure | v2.0 | 0/3 | Not started | - |
+| 7. Backend — Forecast, Signals, Infrastructure | v2.0 | 1/3 | In Progress | - |
 | 8. Frontend — React+Vite, Wizard, Dashboard, Integration | v2.0 | 0/TBD | Not started | - |
 </content>
 </invoke>

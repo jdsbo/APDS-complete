@@ -47,10 +47,10 @@ Requirements for the v2.0 Smart Advisor milestone — wizard-guided persona crea
 
 ### Infrastructure
 
-- [ ] **INF-01**: Node engine bumped to `^20.19 || >=22.12` in `package.json` (Vite 8 peer requirement)
-- [ ] **INF-02**: `src/routes/api.js` (306 lines) split into per-resource files: `health.js`, `quotes.js`, `reports.js`, `portfolios.js`, `watchlists.js`, `personas.js`, `forecast.js`, `signals.js` + `index.js` mounter — zero behavior change (pure refactor)
-- [ ] **INF-03**: `src/config/env.js` validates new vars: `NEWSAPI_KEY` (optional — graceful degrade), `SIMULATION_RUNS` (default 1000), `NEWS_CACHE_TTL_MS` (default 1800000), `NEWS_DAILY_LIMIT` (default 95), `FORECAST_CACHE_TTL_MS` (default 86400000)
-- [ ] **INF-04**: Per-route rate limiters: `newsLimiter` (10/min on /api/signals/*), `forecastLimiter` (20/min on /api/forecast/*)
+- [x] **INF-01**: Node engine bumped to `^20.19 || >=22.12` in `package.json` (Vite 8 peer requirement)
+- [x] **INF-02**: `src/routes/api.js` (306 lines) split into per-resource files: `health.js`, `quotes.js`, `reports.js`, `portfolios.js`, `watchlists.js`, `personas.js`, `forecast.js`, `signals.js` + `index.js` mounter — zero behavior change (pure refactor)
+- [x] **INF-03**: `src/config/env.js` validates new vars: `NEWSAPI_KEY` (optional — graceful degrade), `SIMULATION_RUNS` (default 1000), `NEWS_CACHE_TTL_MS` (default 1800000), `NEWS_DAILY_LIMIT` (default 95), `FORECAST_CACHE_TTL_MS` (default 86400000)
+- [x] **INF-04**: Per-route rate limiters: `newsLimiter` (10/min on /api/signals/*), `forecastLimiter` (20/min on /api/forecast/*)
 
 ## v1.x Requirements (Completed)
 
@@ -117,10 +117,10 @@ See `.planning/milestones/v1.0-*` and `.planning/milestones/v1.1-*` for archived
 | UI-05 | Phase 8 | Pending |
 | UI-06 | Phase 8 | Pending |
 | UI-07 | Phase 8 | Pending |
-| INF-01 | Phase 7 | Pending |
-| INF-02 | Phase 7 | Pending |
-| INF-03 | Phase 7 | Pending |
-| INF-04 | Phase 7 | Pending |
+| INF-01 | Phase 7 | Complete |
+| INF-02 | Phase 7 | Complete |
+| INF-03 | Phase 7 | Complete |
+| INF-04 | Phase 7 | Complete |
 
 **Coverage:**
 - v2.0 requirements: 30 total

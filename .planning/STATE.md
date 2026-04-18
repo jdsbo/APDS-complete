@@ -2,16 +2,16 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Smart Advisor
-status: ready_to_plan
-stopped_at: Roadmap created — Phase 7 ready to plan
-last_updated: "2026-04-18T16:00:00.000Z"
+status: executing
+stopped_at: Completed 07-01-PLAN.md (route split + Node engine + env extensions + rate limiters). Ready for 07-02 (forecast).
+last_updated: "2026-04-18T20:43:14.121Z"
 last_activity: 2026-04-18
 progress:
   total_phases: 2
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
-  percent: 0
+  total_plans: 3
+  completed_plans: 1
+  percent: 33
 ---
 
 # Project State
@@ -21,16 +21,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-18)
 
 **Core value:** Real-time portfolio stress scoring from live market data — investors must see an accurate, up-to-date stress assessment with actionable signals at any moment.
-**Current focus:** Milestone v2.0 — Smart Advisor (Phase 7 Backend)
+**Current focus:** Phase 07 — Backend — Forecast, Signals, Infrastructure
 
 ## Current Position
 
-Phase: 7 of 8 (Backend — Forecast, Signals, Infrastructure)
-Plan: Not yet planned
-Status: Not started
-Last activity: 2026-04-18 — v2.0 roadmap created (2 phases, 30 requirements mapped)
+Phase: 07 (Backend — Forecast, Signals, Infrastructure) — EXECUTING
+Plan: 2 of 3
+Status: Ready to execute
+Last activity: 2026-04-18
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [███░░░░░░░] 33%
 
 ## Performance Metrics
 
@@ -42,8 +42,12 @@ Progress: [░░░░░░░░░░] 0%
 
 **v2.0 Current Trend:**
 
-- Last 5 plans: —
-- Trend: —
+- Last 5 plans: 07-01 (5m 20s, 2 tasks, 14 files)
+- Trend: first plan of phase 07 executed in ~5 min — on the higher end due to route-split regression guard + smoke tests
+
+| Plan | Duration | Tasks | Files | Completed |
+|------|----------|-------|-------|-----------|
+| 07-01 | 5m 20s | 2 | 14 | 2026-04-18 |
 
 *Updated after each plan completion*
 
@@ -58,6 +62,10 @@ Progress: [░░░░░░░░░░] 0%
 - Forecasting: bootstrap-sampled Monte Carlo (1000 runs default) preserving empirical correlation and fat tails per P-MC-2/P-MC-3
 - Persistence stays JSON — no database migration in v2.0
 - Wizard creates Custom Personas via v1.1 CRUD — no new persona storage layer
+- Route split mechanical: 306-line src/routes/api.js deleted, replaced with 8 per-resource files (helpers.js + index.js mounter + 6 sub-routers) — zero behavior change verified by full CRUD smoke tests (07-01)
+- Env var named HISTORICAL_CACHE_TTL_MS (not FORECAST_CACHE_TTL_MS per B-5) — gates 5yr historical data cache, leaves room for future forecast-result cache TTL (07-01)
+- SIMULATION_RUNS capped at 2000 per W-4 (was 10000 in research) — prevents CPU-budget exhaustion attacks via `?runs=…` (07-01)
+- package.json test:unit pre-declares ALL 8 Phase-7 unit test paths in plan 07-01 (W-1 coordination) — 07-02 and 07-03 only create matching test files, never edit the script
 
 ### Carried forward from v1.1
 
@@ -76,6 +84,6 @@ None captured via /gsd:add-todo.
 
 ## Session Continuity
 
-Last session: 2026-04-18 — v2.0 roadmap created
-Stopped at: Roadmap written, 30 requirements mapped across 2 phases — ready for `/gsd:plan-phase 7`
+Last session: 2026-04-18T20:43:14.117Z
+Stopped at: Completed 07-01-PLAN.md (route split + Node engine + env extensions + rate limiters). Ready for 07-02 (forecast).
 Resume file: None
