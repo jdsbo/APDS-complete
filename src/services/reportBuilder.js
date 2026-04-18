@@ -7,7 +7,7 @@ import {
 import { buildInsights } from './insights.js';
 import { PERSONAS, PRESET_HOLDINGS } from '../config/constants.js';
 
-export async function buildReport(personaId = 'retail') {
+export async function buildReport(personaId = 'retail', overridePersona = null) {
   const { quotes, isLive, cacheAge, dataSource, warnings } = await getQuotes();
   const score = computeStressScore(quotes);
   const velocity = computeVelocity(score);
@@ -24,7 +24,7 @@ export async function buildReport(personaId = 'retail') {
 
   return {
     timestamp: new Date().toISOString(),
-    persona: PERSONAS[personaId] ?? PERSONAS.retail,
+    persona: overridePersona ?? PERSONAS[personaId] ?? PERSONAS.retail,
 
     stressScore: {
       score,
