@@ -10,7 +10,7 @@ import { buildCorsOptions } from './src/config/cors.js';
 import { apiLimiter } from './src/middleware/rateLimiter.js';
 import { errorHandler } from './src/middleware/errorHandler.js';
 import { notFoundHandler } from './src/middleware/notFoundHandler.js';
-import apiRouter from './src/routes/api.js';
+import apiRouter from './src/routes/index.js';
 import { httpLogger, logger } from './src/middleware/logger.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
