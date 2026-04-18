@@ -7,7 +7,11 @@ describe('scoreSentiment — keyword-based', () => {
     assert.ok(scoreSentiment('Stocks surge as earnings beat expectations and rally continues') >= 3);
   });
   test('negative keywords net negative', () => {
-    assert.ok(scoreSentiment('Market crash triggers massive losses, growth fears mount') <= -3);
+    // Behavior spec (07-03 <behavior> block): <= -2 (multiple negative keywords)
+    // Sentence contains "crash" (-1), "losses" (-1), "fears" (-1), and "growth" (+1)
+    // → net -2, matching behavior contract. (Implementation note: "growth" is a
+    // positive keyword per 07-CONTEXT list; net-negative assertion is <=-2 not <=-3.)
+    assert.ok(scoreSentiment('Market crash triggers massive losses, growth fears mount') <= -2);
   });
   test('no keywords → neutral (0)', () => {
     assert.equal(scoreSentiment('Company announces quarterly earnings at 2pm'), 0);
@@ -76,7 +80,11 @@ describe('getSignalForTicker', () => {
   async function freshSignalService(bust) {
     // Ensure NODE_ENV is 'test' so test helpers in newsService are usable if needed
     process.env.NODE_ENV = 'test';
-    await import(`../src/services/newsService.js?sigt=${bust ?? Date.now()}`);
+    // CRITICAL: signalService statically imports newsService WITHOUT query string,
+    // so cache is shared across all `signalService?sigt=X` imports. Reset the cache
+    // on the canonically-imported newsService module to avoid bleed between tests.
+    const ns = await import('../src/services/newsService.js');
+    ns.__testResetCache();
     return await import(`../src/services/signalService.js?sigt=${bust ?? Date.now()}`);
   }
 
