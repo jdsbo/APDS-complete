@@ -77,25 +77,31 @@ See `.planning/milestones/v1.1-ROADMAP.md` for full details.
   3. The Forecast tab renders the Phase 7 forecast API as a Recharts AreaChart with layered P10/P50/P90 bands, horizon selector (1/5/10/20y), interactive tooltips, and a "past performance does not guarantee future results" disclaimer (frontend multiplies normalized bands × persona.capital for display — see B-4 in Phase 7 context)
   4. The Signals panel shows per-ticker cards (bullish/neutral/bearish + confidence + rationale) with a detail page per ticker showing top 3–5 headlines and sentiment breakdown; a persistent "Not investment advice" banner is always visible on signal-adjacent views
   5. Production serves `frontend/dist/` via Express with `no-cache, must-revalidate` on `index.html` and `max-age=31536000, immutable` on `/assets/*`; `GET /api/version` returns the build hash and the frontend shows a "new version available — refresh" banner on mismatch; dev mode runs Express :5000 + Vite :5173 with `server.proxy['/api']`; no `VITE_`-prefixed secrets exist in any shipped bundle (CI grep enforces)
-**Plans**: TBD
+**Plans**: 3 plans
+  - [ ] 08-01-PLAN.md — Frontend scaffold + infrastructure: React+Vite scaffold, design tokens CSS, apiClient + Zustand store + TanStack Query + ErrorBoundary, /api/version + VersionBanner + cache headers + USE_LEGACY_SPA fallback (UI-01, UI-02, UI-05, UI-06, UI-07) [wave 1]
+  - [ ] 08-02-PLAN.md — Wizard feature: 7-question flow, age-conditional branching, localStorage draft persistence, mapAnswersToPersona pure function (P-WZ-1 5-archetype proof), preview + commit via POST /api/personas (WIZ-01..05) [wave 2, depends on 08-01]
+  - [ ] 08-03-PLAN.md — Dashboard + Forecast + Signals + v1.x integration: Hero+TabBar+5 tabs, Recharts AreaChart with P10/P50/P90 + lazy load, SignalCard + SignalDetailView with top headlines, persistent disclaimer banner, theme toggle (UI-03, UI-04, FCST-07, SIG-05, SIG-06) [wave 3, depends on 08-01 + 08-02]
 **UI hint**: yes
 
+**Wave sequencing rationale:** 08-01 must complete before 08-02 (wizard needs apiClient, store, Button, router placeholders) and before 08-03 (dashboard needs same foundation + components like Skeleton). 08-03 depends on 08-02 not for code reuse but to avoid file-write races on `frontend/src/pages/Dashboard/index.jsx` placeholder replacement (08-01 writes placeholder; 08-03 replaces it). Sequential 1 → 2 → 3 also gives cleaner E2E testing: each plan's Playwright spec runs against the in-progress build without conflict.
+
 **Pitfalls owned** (from research/PITFALLS.md):
-- P-FE-1 (VITE_ key leak) — never prefix NEWSAPI_KEY; CI grep on frontend/dist
-- P-FE-5 (cache bust on SPA swap) — differentiated cache headers + /api/version stale-bundle banner
-- P-NW-5 (disclaimer banner) — persistent "Not investment advice" banner on all signal views
-- P-WZ-1 (trivial persona mapping) — 5+ canonical archetype unit test forces distinct `{riskTolerance, capital, investorType}` triples
-- P-WZ-2 (draft persistence) — localStorage versioned key + resume prompt
-- P-WZ-3 (XSS in description) — React JSX escape + max-length Zod at route boundary
-- P-WZ-4 (backtrack state) — flat answer map keyed by question ID; downstream reset on upstream change
-- P-FE-2 (dev CORS) — Vite proxy, no CORS leak to prod allowlist
-- P-FE-3 (routing) — React Router must not define `/api` routes; E2E asserts `/api/health` returns JSON
-- P-FE-4 (bundle size) — named Recharts imports + lazy-load Forecast; 300KB gzipped budget
-- P-FE-6 (API regression) — preserve v1.0 + v1.1 E2E suite; Zod schemas are source of truth
-- P-ST-1 (prop drilling) — Zustand cross-step wizard state
-- P-ST-2 (MC on every keystroke) — explicit "Run forecast" button, 400ms debounce fallback
-- P-ST-3 (form state on refresh) — same localStorage pattern as wizard
-- P-ST-4 (forgotten npm scripts) — root postinstall + dev:all + build + preview
+- P-FE-1 (VITE_ key leak) — never prefix NEWSAPI_KEY; CI grep on frontend/dist [08-01 + 08-02]
+- P-FE-5 (cache bust on SPA swap) — differentiated cache headers + /api/version stale-bundle banner [08-01]
+- P-NW-5 (disclaimer banner) — persistent "Not investment advice" banner on all signal views [08-03]
+- P-WZ-1 (trivial persona mapping) — 5+ canonical archetype unit test forces distinct `{riskTolerance, capital, investorType}` triples [08-02]
+- P-WZ-2 (draft persistence) — localStorage versioned key + resume prompt [08-02]
+- P-WZ-3 (XSS in description) — React JSX escape + max-length Zod at route boundary [08-02]
+- P-WZ-4 (backtrack state) — flat answer map keyed by question ID; downstream reset on upstream change [08-02]
+- P-FE-2 (dev CORS) — Vite proxy, no CORS leak to prod allowlist [08-01]
+- P-FE-3 (routing) — React Router must not define `/api` routes; E2E asserts `/api/health` returns JSON [08-01 + 08-03]
+- P-FE-4 (bundle size) — named Recharts imports + lazy-load Forecast; 300KB gzipped budget [08-01 chunk split + 08-03 lazy]
+- P-FE-6 (API regression) — preserve v1.0 + v1.1 E2E suite; Zod schemas are source of truth [08-03]
+- P-ST-1 (prop drilling) — Zustand cross-step wizard state [08-01 store + 08-02 consumer]
+- P-ST-2 (MC on every keystroke) — discrete chip click triggers refetch (no debounce needed) [08-03]
+- P-ST-3 (form state on refresh) — same localStorage pattern as wizard [08-02]
+- P-ST-4 (forgotten npm scripts) — root postinstall + dev + build + preview [08-01]
+- P-MC-5 (single-line MC misleading) — ForecastChart prop signature requires P10/P50/P90 band — never P50 alone [08-03]
 
 ## Progress
 
@@ -110,7 +116,6 @@ Phases execute in numeric order: 7 → 8
 | 4. Test Coverage | v1.0 | 3/3 | Complete | 2026-04-17 |
 | 5. Schema + Store + Report Integration | v1.1 | 2/2 | Complete | 2026-04-18 |
 | 6. Routes + Preset Protection | v1.1 | 2/2 | Complete | 2026-04-18 |
-| 7. Backend — Forecast, Signals, Infrastructure | v2.0 | 1/3 | In Progress | - |
-| 8. Frontend — React+Vite, Wizard, Dashboard, Integration | v2.0 | 0/TBD | Not started | - |
+| 7. Backend — Forecast, Signals, Infrastructure | v2.0 | 3/3 | Complete | 2026-04-18 |
+| 8. Frontend — React+Vite, Wizard, Dashboard, Integration | v2.0 | 0/3 | Planned | - |
 </content>
-</invoke>
