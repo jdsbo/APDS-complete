@@ -51,7 +51,7 @@ See `.planning/milestones/v1.1-ROADMAP.md` for full details.
   5. Backend builds and all v1.0 + v1.1 behavior remains intact — `src/routes/api.js` is explicitly deleted and split into per-resource files (health, quotes, reports, portfolios, watchlists, personas, forecast, signals) with an `index.js` mounter, Node engine is `^20.19 || >=22.12`, new env vars (`NEWSAPI_KEY`, `SIMULATION_RUNS` [max 2000], `NEWS_CACHE_TTL_MS`, `NEWS_DAILY_LIMIT`, `HISTORICAL_CACHE_TTL_MS`) are validated on startup, and `/api/signals/*` is rate-limited to 10/min while `/api/forecast/*` is rate-limited to 20/min
 **Plans**: 3 plans
   - [x] 07-01-PLAN.md — Infrastructure: Node engine bump, route split, env vars, rate limiters (INF-01..04) [wave 1]
-  - [ ] 07-02-PLAN.md — Forecast service: Monte Carlo + historical cache + endpoints (FCST-01..06) [wave 2]
+  - [x] 07-02-PLAN.md — Forecast service: Monte Carlo + historical cache + endpoints (FCST-01..06) [wave 2]
   - [ ] 07-03-PLAN.md — News + Signals service: NewsAPI fetcher + keyword sentiment + endpoints (SIG-01..04, SIG-07) [wave 3]
 
 **Wave sequencing note (revision iteration 1, B-6):** 07-03 moved from wave 2 → wave 3 with `depends_on: [07-01, 07-02]`. Rationale: 07-02 and 07-03 both edit `src/routes/index.js` (to mount `forecast` and `signals` sub-routers respectively). Running them concurrently would produce a merge race. Wave 3 sequencing ensures 07-03 sees 07-02's forecast mount in the file before adding the signals mount.

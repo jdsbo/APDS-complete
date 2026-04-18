@@ -3,15 +3,15 @@ gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Smart Advisor
 status: executing
-stopped_at: Completed 07-01-PLAN.md (route split + Node engine + env extensions + rate limiters). Ready for 07-02 (forecast).
-last_updated: "2026-04-18T20:43:14.121Z"
+stopped_at: Completed 07-02-PLAN.md (forecast service + /api/forecast/* endpoints). Ready for 07-03 (signals).
+last_updated: "2026-04-18T21:01:13.586Z"
 last_activity: 2026-04-18
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 3
-  completed_plans: 1
-  percent: 33
+  completed_plans: 2
+  percent: 67
 ---
 
 # Project State
@@ -26,11 +26,11 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 ## Current Position
 
 Phase: 07 (Backend — Forecast, Signals, Infrastructure) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-04-18
 
-Progress: [███░░░░░░░] 33%
+Progress: [███████░░░] 67%
 
 ## Performance Metrics
 
@@ -42,12 +42,13 @@ Progress: [███░░░░░░░] 33%
 
 **v2.0 Current Trend:**
 
-- Last 5 plans: 07-01 (5m 20s, 2 tasks, 14 files)
-- Trend: first plan of phase 07 executed in ~5 min — on the higher end due to route-split regression guard + smoke tests
+- Last 5 plans: 07-01 (5m 20s, 2 tasks, 14 files), 07-02 (12m, 3 tasks, 10 files)
+- Trend: forecast plan heavier due to TDD (6 RED/GREEN commits), yahoo-finance2 v3 API correction, strict acceptance greps
 
 | Plan | Duration | Tasks | Files | Completed |
 |------|----------|-------|-------|-----------|
 | 07-01 | 5m 20s | 2 | 14 | 2026-04-18 |
+| 07-02 | 12m 0s | 3 | 10 | 2026-04-18 |
 
 *Updated after each plan completion*
 
@@ -66,6 +67,12 @@ Progress: [███░░░░░░░] 33%
 - Env var named HISTORICAL_CACHE_TTL_MS (not FORECAST_CACHE_TTL_MS per B-5) — gates 5yr historical data cache, leaves room for future forecast-result cache TTL (07-01)
 - SIMULATION_RUNS capped at 2000 per W-4 (was 10000 in research) — prevents CPU-budget exhaustion attacks via `?runs=…` (07-01)
 - package.json test:unit pre-declares ALL 8 Phase-7 unit test paths in plan 07-01 (W-1 coordination) — 07-02 and 07-03 only create matching test files, never edit the script
+- Forecasts normalized with startValue=1; frontend multiplies bands by persona.capital (or portfolio capital) for display (B-4) — payload stays compact and the UI controls scale (07-02)
+- Retail preset is 100% CASH → naive forecast would be flat; runForecastFor falls back to holdingsFromDeployConfig (W-5). Response field holdingsSource exposes 'preset_holdings' vs 'deploy_config_fallback' for observability (07-02)
+- Bootstrap joint-day sampling (NOT Gaussian) preserves empirical correlation + fat tails; W-9 assertion with seed=42 on crash-laced history confirms P10 is below Gaussian 1σ lower bound (07-02)
+- yahoo-finance2 v3 API: must use `new YahooFinance({suppressNotices: ['ripHistorical','yahooSurvey']})`; the v2 pattern of static methods on the default export throws at call-time. Documented inline to prevent regression (07-02)
+- Route registration order: /persona/:id must be registered BEFORE /:id inside the forecast sub-router so Express doesn't dispatch 'persona' as a portfolioId (07-02)
+- .gitignore introduced in 07-02 covering data/, node_modules/, test-results/, playwright-report/ — historical-cache.json would otherwise churn git diffs on every forecast call
 
 ### Carried forward from v1.1
 
@@ -84,6 +91,6 @@ None captured via /gsd:add-todo.
 
 ## Session Continuity
 
-Last session: 2026-04-18T20:43:14.117Z
-Stopped at: Completed 07-01-PLAN.md (route split + Node engine + env extensions + rate limiters). Ready for 07-02 (forecast).
+Last session: 2026-04-18T21:01:13.586Z
+Stopped at: Completed 07-02-PLAN.md (forecast service + /api/forecast/* endpoints). Ready for 07-03 (signals).
 Resume file: None

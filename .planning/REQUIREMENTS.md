@@ -17,12 +17,12 @@ Requirements for the v2.0 Smart Advisor milestone — wizard-guided persona crea
 
 ### Monte Carlo Growth Forecast
 
-- [ ] **FCST-01**: GET `/api/forecast/:portfolioId` returns Monte Carlo projection with P10/P50/P90 percentile bands for 1/5/10/20-year horizons
-- [ ] **FCST-02**: GET `/api/forecast/persona/:personaId` returns forecast based on persona's deployConfig
-- [ ] **FCST-03**: Simulation uses bootstrap sampling from historical SPY+tracked-symbol joint daily returns (not Gaussian) — preserves empirical correlation and fat tails
-- [ ] **FCST-04**: Simulation is seeded (deterministic tests) via optional `seed` parameter; default 1000 runs (configurable via `SIMULATION_RUNS` env var)
-- [ ] **FCST-05**: Forecast response includes a `successRate` field ("% of simulations ending above starting value")
-- [ ] **FCST-06**: Historical return data is cached to `data/historical-cache.json` with 24-hour TTL (protects Yahoo Finance rate limits)
+- [x] **FCST-01**: GET `/api/forecast/:portfolioId` returns Monte Carlo projection with P10/P50/P90 percentile bands for 1/5/10/20-year horizons
+- [x] **FCST-02**: GET `/api/forecast/persona/:personaId` returns forecast based on persona's deployConfig
+- [x] **FCST-03**: Simulation uses bootstrap sampling from historical SPY+tracked-symbol joint daily returns (not Gaussian) — preserves empirical correlation and fat tails
+- [x] **FCST-04**: Simulation is seeded (deterministic tests) via optional `seed` parameter; default 1000 runs (configurable via `SIMULATION_RUNS` env var)
+- [x] **FCST-05**: Forecast response includes a `successRate` field ("% of simulations ending above starting value")
+- [x] **FCST-06**: Historical return data is cached to `data/historical-cache.json` with 24-hour TTL (protects Yahoo Finance rate limits)
 - [ ] **FCST-07**: Frontend renders forecast as a Recharts AreaChart with layered P10/P50/P90 bands, horizon selector, and "past performance" disclaimer
 
 ### News-Driven Signals
@@ -96,12 +96,12 @@ See `.planning/milestones/v1.0-*` and `.planning/milestones/v1.1-*` for archived
 | WIZ-03 | Phase 8 | Pending |
 | WIZ-04 | Phase 8 | Pending |
 | WIZ-05 | Phase 8 | Pending |
-| FCST-01 | Phase 7 | Pending |
-| FCST-02 | Phase 7 | Pending |
-| FCST-03 | Phase 7 | Pending |
-| FCST-04 | Phase 7 | Pending |
-| FCST-05 | Phase 7 | Pending |
-| FCST-06 | Phase 7 | Pending |
+| FCST-01 | Phase 7 | Complete |
+| FCST-02 | Phase 7 | Complete |
+| FCST-03 | Phase 7 | Complete |
+| FCST-04 | Phase 7 | Complete |
+| FCST-05 | Phase 7 | Complete |
+| FCST-06 | Phase 7 | Complete |
 | FCST-07 | Phase 8 | Pending |
 | SIG-01 | Phase 7 | Pending |
 | SIG-02 | Phase 7 | Pending |
