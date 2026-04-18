@@ -149,10 +149,124 @@ async function testWatchlistSchema() {
   console.log('  [PASS] watchlistCreateSchema / watchlistUpdateSchema');
 }
 
+// ─── personaCreateSchema ──────────────────────────────────────────────────────
+async function testPersonaSchema() {
+  const { personaCreateSchema, personaUpdateSchema } = await import('../src/schemas/personaSchema.js');
+
+  // Valid create — all required fields + optional description
+  const p = personaCreateSchema.parse({
+    name: '  My Fund  ',
+    capital: 5000000,
+    riskTolerance: 'conservative',
+    investorType: 'retail',
+    description: 'My investment thesis',
+  });
+  assert.equal(p.name, 'My Fund', 'name trimmed');
+  assert.equal(p.capital, 5000000, 'capital parsed');
+  assert.equal(p.riskTolerance, 'conservative', 'riskTolerance parsed');
+  assert.equal(p.description, 'My investment thesis', 'description parsed');
+
+  // Valid create without optional description
+  const p2 = personaCreateSchema.parse({
+    name: 'Fund B', capital: 1e6, riskTolerance: 'moderate', investorType: 'institutional',
+  });
+  assert.equal(p2.description, undefined, 'description optional');
+
+  // Missing name → rejected
+  try {
+    personaCreateSchema.parse({ capital: 1e6, riskTolerance: 'conservative', investorType: 'retail' });
+    assert.fail('missing name should fail');
+  } catch (err) {
+    assert.ok(err instanceof Error, 'missing name throws');
+  }
+
+  // Missing capital → rejected
+  try {
+    personaCreateSchema.parse({ name: 'X', riskTolerance: 'conservative', investorType: 'retail' });
+    assert.fail('missing capital should fail');
+  } catch (err) {
+    assert.ok(err instanceof Error, 'missing capital throws');
+  }
+
+  // Missing riskTolerance → rejected
+  try {
+    personaCreateSchema.parse({ name: 'X', capital: 1e6, investorType: 'retail' });
+    assert.fail('missing riskTolerance should fail');
+  } catch (err) {
+    assert.ok(err instanceof Error, 'missing riskTolerance throws');
+  }
+
+  // Missing investorType → rejected
+  try {
+    personaCreateSchema.parse({ name: 'X', capital: 1e6, riskTolerance: 'conservative' });
+    assert.fail('missing investorType should fail');
+  } catch (err) {
+    assert.ok(err instanceof Error, 'missing investorType throws');
+  }
+
+  // riskTolerance outside enum → rejected
+  try {
+    personaCreateSchema.parse({ name: 'X', capital: 1e6, riskTolerance: 'yolo', investorType: 'retail' });
+    assert.fail('bad riskTolerance should fail');
+  } catch (err) {
+    assert.ok(err.message.includes('riskTolerance') || err.message.includes('conservative'), `enum error: ${err.message}`);
+  }
+
+  // investorType outside enum → rejected
+  try {
+    personaCreateSchema.parse({ name: 'X', capital: 1e6, riskTolerance: 'moderate', investorType: 'whale' });
+    assert.fail('bad investorType should fail');
+  } catch (err) {
+    assert.ok(err instanceof Error, 'bad investorType throws');
+  }
+
+  // Negative capital → rejected
+  try {
+    personaCreateSchema.parse({ name: 'X', capital: -5, riskTolerance: 'conservative', investorType: 'retail' });
+    assert.fail('negative capital should fail');
+  } catch (err) {
+    assert.ok(err instanceof Error, 'negative capital throws');
+  }
+
+  // Infinite capital → rejected
+  try {
+    personaCreateSchema.parse({ name: 'X', capital: Infinity, riskTolerance: 'conservative', investorType: 'retail' });
+    assert.fail('Infinity capital should fail');
+  } catch (err) {
+    assert.ok(err instanceof Error, 'Infinity capital throws');
+  }
+
+  // Empty-after-trim name → rejected
+  try {
+    personaCreateSchema.parse({ name: '   ', capital: 1e6, riskTolerance: 'conservative', investorType: 'retail' });
+    assert.fail('whitespace name should fail');
+  } catch (err) {
+    assert.ok(err instanceof Error, 'whitespace name throws');
+  }
+
+  // Name > 100 chars → rejected
+  try {
+    personaCreateSchema.parse({ name: 'a'.repeat(101), capital: 1e6, riskTolerance: 'conservative', investorType: 'retail' });
+    assert.fail('101-char name should fail');
+  } catch (err) {
+    assert.ok(err instanceof Error, '101-char name throws');
+  }
+
+  // personaUpdateSchema is partial: empty object OK
+  const empty = personaUpdateSchema.parse({});
+  assert.deepEqual(empty, {}, 'empty partial update ok');
+
+  // personaUpdateSchema: single-field update OK
+  const partial = personaUpdateSchema.parse({ name: 'Renamed' });
+  assert.equal(partial.name, 'Renamed', 'partial update with name only');
+
+  console.log('  [PASS] personaCreateSchema / personaUpdateSchema');
+}
+
 // ─── Run all tests ────────────────────────────────────────────────────────────
 async function runAll() {
   console.log('Running schema tests (TDD)...');
-  const tests = [testQuotesSchema, testPortfolioSchema, testWatchlistSchema];
+  const tests = [testQuotesSchema, testPortfolioSchema, testWatchlistSchema, testPersonaSchema];
   let passed = 0;
   let failed = 0;
 
