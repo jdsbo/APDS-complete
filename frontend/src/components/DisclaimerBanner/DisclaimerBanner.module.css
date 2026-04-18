@@ -1,0 +1,23 @@
+.full {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-4);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.full p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.compact {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: var(--space-2) 0 0 0;
+}
