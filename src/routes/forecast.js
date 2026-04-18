@@ -21,8 +21,8 @@
 // would produce a flat line — bad UX. runForecastFor checks for all-CASH or undefined
 // preset holdings and falls back to holdingsFromDeployConfig(persona.deployConfig).
 //
-// B-5 NOTE: Historical data cache is gated by env.HISTORICAL_CACHE_TTL_MS (not the old
-// FORECAST_CACHE_TTL_MS name — per revision B-5).
+// B-5 NOTE: Historical data cache is gated by env.HISTORICAL_CACHE_TTL_MS
+// (the env name used across env.js and this route — renamed per revision B-5).
 
 import { Router } from 'express';
 import { forecastLimiter } from '../middleware/rateLimiter.js';
@@ -44,7 +44,8 @@ router.use(forecastLimiter);
 const DISCLAIMER =
   'Past performance does not guarantee future results. This is a simulation based on historical data and is not investment advice.';
 
-// B-4: All forecasts use a normalized base of 1. No computeStartValue — intentional.
+// B-4: All forecasts use a normalized base of 1. Per revision B-4 there is no
+// start-value helper — the frontend multiplies bands by persona/portfolio capital.
 const NORMALIZED_START_VALUE = 1;
 
 /**
