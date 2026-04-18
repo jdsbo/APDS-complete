@@ -1,0 +1,9 @@
+# Node / npm
+node_modules/
+
+# Runtime data (portfolios/watchlists/personas/historical-cache)
+data/
+
+# Playwright test artifacts
+test-results/
+playwright-report/
