@@ -1,169 +1,186 @@
-# Feature Landscape
+# Feature Landscape: Custom Investor Persona CRUD
 
-**Domain:** Financial portfolio stress monitoring API (production hardening)
-**Project:** APDS — Portfolio Defense System
+**Domain:** Financial dashboard — custom investor persona management
 **Researched:** 2026-04-14
-**Confidence:** HIGH (verified against official docs and multiple sources)
+**Milestone:** v1.1 Custom Personas (brownfield addition to existing APDS)
 
 ---
 
-## Context: What We're Hardening
+## Existing System Context
 
-This is a brownfield improvement milestone, not a greenfield build. The core product
-(market data fetching, stress scoring, defense reports, portfolio CRUD, SPA frontend)
-already exists. The goal is production readiness: security, reliability, error
-handling, observability, and test coverage.
+The codebase has three hardcoded preset personas in `src/config/constants.js`:
 
-The project is a single-user local dashboard. Authentication and multi-tenancy are
-explicitly out of scope. That constraint changes which features are table stakes vs
-anti-features.
+| Persona | Capital | Risk Tolerance | investorType |
+|---------|---------|---------------|--------------|
+| retail | $1M | moderate | retail |
+| jpm | $850M | moderate | institutional |
+| blackrock | $2.4B | conservative | institutional |
+
+Each persona has a `deployConfig` with 9 numeric fields (immediateDefensivePct, initialEquityPct, broadeningPct, reservePct, bondTarget, goldTarget, equityTarget, cashTarget, intlTarget).
+
+`reportBuilder.js` resolves a persona by ID from `PERSONAS[personaId]` — falls back to `PERSONAS.retail` on miss. The defense report uses `persona.capital`, `persona.riskTolerance`, `persona.investorType`, `persona.description`, and `persona.deployConfig`. Holdings for the report come from `PRESET_HOLDINGS[personaId]` — also falls back to `PRESET_HOLDINGS.retail`.
 
 ---
 
 ## Table Stakes
 
-Features that users (and operators) expect from any production API. Missing these
-makes the API feel unfinished or dangerous to run.
+Features a user expects from custom persona CRUD. Missing any of these makes the feature feel broken.
 
 | Feature | Why Expected | Complexity | Notes |
 |---------|--------------|------------|-------|
-| Security headers (helmet) | Any production web server should send X-Frame-Options, X-Content-Type-Options, Content-Security-Policy, HSTS | Low | One middleware call covers 15 headers. CSP needs tuning for the pre-built SPA |
-| CORS restrictions | Open CORS is a security hole; browsers enforce it | Low | Replace `cors()` with explicit origin list from env var. Single origin for local dashboard |
-| Rate limiting (express-rate-limit) | Prevents API abuse, Yahoo Finance hammering, and DoS; 429 with Retry-After is the universal standard | Low | Global limit + stricter limit on quote-fetch endpoint which fans out to Yahoo Finance |
-| Input validation via schema | Manual validation is error-prone; schema validation (Zod) is standard for production Express APIs | Medium | Validate all query params and request bodies. Zod integrates cleanly with ES modules and has zero dependencies |
-| Symbol count limit on quotes endpoint | Without a cap, one request can fan out to 10,000+ Yahoo Finance calls; breaks the upstream service | Low | Enforce max 50 symbols per request; return 400 with clear message if exceeded |
-| Structured logging (pino) | console.log is not parseable in production; structured JSON logs are required for any real debugging or alerting | Medium | Pino is 5-10x faster than Winston and outputs JSON natively. Add correlation/request IDs per request |
-| Request correlation IDs | Without a trace ID on each request, multi-step failures are impossible to debug in logs | Low | Generate UUID per request, attach to logger context, return in response headers |
-| Custom error classes | String-matching error messages to set HTTP status codes is brittle and untestable; typed errors fix this | Low | NotFoundError (404), ValidationError (400), UpstreamError (502). Routes read err.statusCode |
-| Single global error handler middleware | Scattered try/catch with repeated patterns; one Express error middleware is the production standard | Low | Handles logging, status code resolution, safe response shape across all routes |
-| Graceful shutdown | In-flight requests should complete when SIGTERM arrives; abrupt shutdown loses responses | Medium | Listen for SIGTERM/SIGINT, stop accepting new connections, drain in-flight requests, then exit |
-| Environment config validation at startup | If PORT is non-numeric or ALLOWED_ORIGINS is missing, fail immediately with a clear message rather than silently misbehaving | Low | Parse and validate all env vars at server start before binding |
-| Detailed health check endpoint | Current `/api/health` only returns `{ok: true}`. Load balancers and operators need component-level status | Medium | Add checks for: market data freshness, file storage access, Yahoo Finance reachability. Return 503 if any check is `error` |
-| Data freshness indicators in API responses | Financial data staleness causes real harm; users making portfolio decisions need to know if prices are stale or fallback | Medium | Add `isLive: boolean`, `cacheAge: number` (ms), `dataSource: 'live'|'cache'|'fallback'` to quote and report responses |
-| Fallback data warning | When Yahoo Finance fails and fallback prices are returned, callers must know | Low | Return `warnings: ['Using fallback prices — live market data unavailable']` alongside fallback quotes. Never silently return fake data as live |
-| Unit tests for stress calculation core | computeStressScore, computeRegime, buildSignals are 0-test business logic; a formula regression could silently produce wrong risk scores | Medium | Node:test or Vitest. Cover boundary inputs: VIX=12 (calm), VIX=40 (crisis), SPY=-10%, all-fallback scenario |
-| Integration tests for portfolio file persistence | CRUD against actual temp-directory JSON files; tests that mock the file layer miss real encoding and parse bugs | Medium | Create temp dir in beforeEach, run real portfolioStore functions, assert file contents |
-| E2E test improvements for data accuracy | Existing Playwright tests check element presence, not correctness. Price range validation and freshness checks are missing | Medium | Add assertions: price within realistic range, `isLive` flag present, stress score within 0-100 |
-
----
+| Create custom persona with name, capital, risk tolerance | Core MVP requirement stated in PROJECT.md | Low | Name, capital (number), riskTolerance ('conservative'/'moderate'/'aggressive') mirror existing preset shape |
+| Persist custom personas to JSON file | PROJECT.md constraint — JSON file storage like portfolios | Low | Model after `portfolioStore.js` — `APDS_DATA_DIR`/personas.json |
+| List all custom personas (GET /personas) | Required for frontend to enumerate personas | Low | Return array; IDs must be namespaced to avoid preset collision |
+| Get single custom persona by ID | Required to display details and generate report | Low | 404 on miss |
+| Edit custom persona fields | PROJECT.md explicitly requires edit capability | Low | Partial update (PUT with optional fields), like `portfolioUpdateSchema` |
+| Delete custom persona | PROJECT.md explicitly requires delete | Low | 404 on miss; standard pattern already in codebase |
+| Defense report for custom persona | PROJECT.md target feature — same report shape as presets | Medium | `buildReport(personaId)` must resolve custom personas from store when `PERSONAS[id]` misses |
+| Preset personas remain uneditable | PROJECT.md hard requirement | Low | Enforce by ID namespace — custom IDs use prefix `cp_`, reject PUT/DELETE on `retail`/`jpm`/`blackrock` |
+| Zod validation on all endpoints | Established pattern — every route uses `parseOrThrow(schema, data)` | Low | Required: name (string), capital (positive number), riskTolerance (enum). deployConfig optional — derived from riskTolerance if absent |
 
 ## Differentiators
 
-Features that go beyond what users assume. These make the API noticeably better but
-are not blocking for production deployment.
+Features that add value beyond the MVP requirement. Not expected, but make the feature noticeably better.
 
 | Feature | Value Proposition | Complexity | Notes |
 |---------|-------------------|------------|-------|
-| Stress score confidence/degradation flag | When 1 of 4 market indicators (VIX, SPY, HYG, GLD) is missing or fallback, report a confidence level (`scoreConfidence: 0.75`) and list missing inputs | Medium | Prevents users from acting on misleading stress scores during partial data outages |
-| Manual cache refresh endpoint | Allow a client to force a fresh quote fetch without waiting for 60s TTL | Low | `GET /api/quotes?forceRefresh=true`. Only allowed if last refresh was >15s ago to prevent abuse |
-| Per-route rate limit differentiation | Quote endpoint fans to external API; should be more restricted than portfolio CRUD | Low | Quote endpoint: 10 req/min. Portfolio CRUD: 100 req/min. Global: 200 req/15min |
-| Structured formula comments in stressEngine | Document why VIX is normalized to (vix-12)/28 and SPY multiplied by -5. Maintainers cannot tune or debug uncommented math | Low | Comments only, no code change. High value for zero complexity |
-| Request/response logging middleware | Log method, path, status, duration, correlation ID for every request — enables performance profiling and anomaly detection | Low | morgan-equivalent implemented over pino, structured JSON output |
-| Health check cache age exposure | Include quote cache age in health check so operators can diagnose staleness without querying the quotes endpoint | Low | Add `cacheAge: ms` to the `marketData` component in the health response |
-
----
+| Auto-derive deployConfig from riskTolerance | Users don't understand 9 allocation percentages — sensible defaults per risk level remove friction | Low | Three pre-baked deployConfig templates keyed by riskTolerance; user can omit deployConfig entirely |
+| Custom description field | Lets users document the persona's investment thesis | Low | Optional string, max 500 chars |
+| investorType field (retail/institutional) | Report generation context — affects how report text reads | Low | Enum, optional, default 'retail'; already part of persona shape |
+| capitalLabel auto-formatting | Existing presets use capitalLabel ($1M, $850M AUM) for display; auto-format from capital number | Low | e.g., 1000000 → '$1M', 2400000000 → '$2.4B' — pure formatting, no user input |
+| List combined personas (presets + custom) in one endpoint | Frontend needs both together to populate the persona selector | Low | GET /personas/all returns preset stubs + custom array. Presets marked `isPreset: true` |
 
 ## Anti-Features
 
-Features to explicitly NOT build in this milestone. Each risks scope creep, complexity
-disproportionate to value, or conflict with stated constraints.
+Features to explicitly not build in this milestone.
 
 | Anti-Feature | Why Avoid | What to Do Instead |
 |--------------|-----------|-------------------|
-| Authentication / JWT / OAuth | Project is single-user local dashboard. Auth adds complexity with zero user-facing benefit. Explicitly out of scope in PROJECT.md | CORS restrictions + security headers provide sufficient surface area protection |
-| Database migration (SQLite/PostgreSQL) | JSON file persistence is adequate for single-user scale (<1,000 records). Migration is a future milestone, not this one | File locking (proper-lockfile) if concurrent write races become real; otherwise leave JSON storage |
-| Redis for shared quote cache | Only relevant with clustering or multiple server instances. Single Node.js process does not need shared cache | In-memory cache with proper TTL and freshness indicators is sufficient |
-| WebSocket / real-time streaming | 60-second polling is explicitly sufficient per PROJECT.md. WebSocket adds handshake, reconnect, and backpressure complexity | Expose cache age in responses so the frontend knows how stale quotes are |
-| Custom persona CRUD | Personas are hardcoded config. Adding CRUD adds persistence, validation, and UI surface for a feature not in the active requirements | Treat as a future enhancement; document in constants.js that personas are config, not data |
-| Frontend modifications | Frontend is a pre-built SPA. Changes to JS output require a build pipeline that doesn't exist in this project | Backend response shape changes must remain backward compatible with the existing SPA |
-| OpenAPI / Swagger spec generation | Useful for public-facing APIs. Overhead for a private single-user dashboard with a fixed frontend | Inline JSDoc comments on routes are sufficient documentation |
-| Request replay / audit log | Financial audit logging is needed for multi-user regulated products. This is not a regulated product and has no compliance requirement | Structured logs provide sufficient trail |
-| Circuit breaker for Yahoo Finance | Full circuit breaker (half-open, trip threshold, backoff) is over-engineered for this use case | Fallback prices + isLive flag + cache TTL handles Yahoo Finance failures adequately. The CONCERNS.md stale-data bug is the actual problem |
+| Custom deployConfig as user input | Nine numeric allocation percentages are incomprehensible to end users; invalid distributions break report math | Derive from riskTolerance using three hardcoded templates (conservative/moderate/aggressive) |
+| Custom holdings for custom personas | PRESET_HOLDINGS are beta/hedge-efficiency tuned; custom holdings require stock lookup, weight validation, and drawdown modeling — scope creep | Use PRESET_HOLDINGS.retail as fallback for all custom personas. Note this clearly. |
+| Editing preset personas | PROJECT.md hard requirement: presets must stay fixed | Reject with 403 at route level |
+| Importing/exporting personas (JSON/CSV) | Adds serialization complexity with no stated requirement | Out of scope |
+| Persona-level authentication/ownership | PROJECT.md: single-user local dashboard, no auth scope | Out of scope |
+| Ordering/sorting custom personas | No stated need; clients can sort client-side | Out of scope |
+| Copying/cloning an existing persona | Nice-to-have but no stated requirement | Out of scope for v1.1 |
 
 ---
 
 ## Feature Dependencies
 
-Dependencies are directional: the feature on the left must exist before the feature
-on the right can be implemented correctly.
-
 ```
-Environment config validation
-    → All other features (governs ALLOWED_ORIGINS, PORT, log level)
-
-Custom error classes (NotFoundError, ValidationError, UpstreamError)
-    → Single global error handler middleware
-    → Structured logging (errors carry statusCode and context)
-    → Unit tests for routes (can assert on error type, not message string)
-
-Input validation via Zod schemas
-    → Symbol count limit on quotes endpoint (validation is the enforcement mechanism)
-    → Integration tests for portfolio CRUD (schemas define contract to test against)
-
-Structured logging (pino) + Request correlation IDs
-    → Request/response logging middleware (middleware uses the logger)
-    → Health check (health check logs use the logger)
-    → Graceful shutdown (shutdown logs use the logger)
-
-Data freshness indicators in API responses
-    → Fallback data warning (freshness indicator IS the warning mechanism)
-    → Stress score confidence flag (confidence depends on knowing which quotes are live)
-    → E2E test improvements (tests can now assert on isLive flag)
-
-Detailed health check endpoint
-    → Manual cache refresh endpoint (health check exposes cache age; refresh updates it)
-
-Unit tests for stress calculation core
-    → Integration tests for portfolio file persistence (unit tests must pass first — same test runner setup)
-    → E2E test improvements (unit + integration coverage catches bugs before E2E layer)
+JSON file persistence (personas.json)
+  └─> createPersona / updatePersona / deletePersona
+        └─> GET /defense-report?persona=cp_xxx
+              └─> buildReport() must resolve custom personas
+                    └─> reportBuilder.js fallback chain:
+                          PERSONAS[id] → personaStore.getPersona(id) → PERSONAS.retail
 ```
+
+The critical dependency is `buildReport()`. Currently it does:
+
+```js
+persona: PERSONAS[personaId] ?? PERSONAS.retail
+holdings: PRESET_HOLDINGS[personaId] ?? PRESET_HOLDINGS.retail
+```
+
+Both lookups are synchronous constants. To support custom personas, `buildReport()` must become async-aware of the custom persona store. The cleanest approach: pass a fully resolved persona object into `buildReport` rather than just an ID, or add an async resolution step before the synchronous report construction.
 
 ---
 
-## MVP Recommendation for This Milestone
+## Field Specification
 
-The milestone goal is production readiness. Prioritize in this order:
+Custom persona minimum required shape (mirrors PERSONAS constants):
 
-**Must-have (blocking production deploy):**
-1. Security headers (helmet) — one line, covers 15 vulnerabilities
-2. CORS restrictions — replace open `cors()` with env-configured origin list
-3. Rate limiting (express-rate-limit) — prevent Yahoo Finance API abuse and DoS
-4. Fallback data warning — fix the documented known bug: stale data displayed as live
-5. Custom error classes + single global error handler — eliminates brittle string matching
-6. Environment config validation at startup — fail fast before binding
-7. Input validation with Zod — symbol count cap is the highest-urgency item here
+```
+id            string   — generated, prefix 'cp_', e.g. cp_1713120000000_abc123
+name          string   — required, 1-100 chars, trimmed
+capital       number   — required, positive, integer or float
+capitalLabel  string   — auto-generated from capital (not user input)
+riskTolerance string   — required, enum: 'conservative' | 'moderate' | 'aggressive'
+investorType  string   — optional, enum: 'retail' | 'institutional', default 'retail'
+description   string   — optional, max 500 chars
+deployConfig  object   — derived from riskTolerance template (not user input)
+isPreset      boolean  — always false for custom personas
+createdAt     string   — ISO timestamp
+updatedAt     string   — ISO timestamp
+```
 
-**High value, same milestone:**
-8. Structured logging (pino) + correlation IDs — required for any production debugging
-9. Unit tests for stress calculation core — highest risk untested code in the project
-10. Integration tests for portfolio file persistence — file I/O bugs only surface in production otherwise
-11. Detailed health check endpoint — operators need component-level diagnostics
-12. Data freshness indicators in responses — `isLive`, `cacheAge`, `dataSource` fields
-13. Graceful shutdown — prevents dropped requests on deploys
+### deployConfig Templates (derived, not user-provided)
 
-**Defer (next milestone or future):**
-- E2E test improvements (existing tests run; improvements are incremental quality)
-- Structured formula comments in stressEngine (low risk, low urgency)
-- Manual cache refresh endpoint (nice-to-have, not required for correctness)
-- Stress score confidence/degradation flag (good UX, but fallback warning covers the acute risk)
+```
+conservative:
+  immediateDefensivePct: 35, initialEquityPct: 20, broadeningPct: 20, reservePct: 25
+  bondTarget: 35, goldTarget: 10, equityTarget: 30, cashTarget: 20, intlTarget: 5
+
+moderate:
+  immediateDefensivePct: 25, initialEquityPct: 25, broadeningPct: 30, reservePct: 20
+  bondTarget: 20, goldTarget: 8, equityTarget: 50, cashTarget: 15, intlTarget: 7
+
+aggressive:
+  immediateDefensivePct: 15, initialEquityPct: 35, broadeningPct: 35, reservePct: 15
+  bondTarget: 10, goldTarget: 5, equityTarget: 65, cashTarget: 10, intlTarget: 10
+```
+
+These are reasonable starting points calibrated against the three existing presets. The roadmap phase implementing this should validate these values against domain expectations.
+
+---
+
+## Validation Rules
+
+Follows existing Zod-based `parseOrThrow()` pattern from `src/routes/api.js`.
+
+| Field | Rule | Error |
+|-------|------|-------|
+| name | string, min 1, max 100, trimmed | 'Name is required' / 'Name too long' |
+| capital | number, positive (> 0), finite | 'Capital must be a positive number' |
+| riskTolerance | enum: conservative, moderate, aggressive | 'riskTolerance must be conservative, moderate, or aggressive' |
+| investorType | enum: retail, institutional (optional) | 'investorType must be retail or institutional' |
+| description | string, max 500 (optional) | 'Description too long' |
+
+Service-layer rules (not Zod):
+- Reject CRUD operations on IDs: 'retail', 'jpm', 'blackrock' with 403 Forbidden
+- GET /defense-report?persona= with unknown ID falls back to retail (existing behavior preserved)
+
+---
+
+## MVP Recommendation
+
+Prioritize in this order:
+
+1. **`personaStore.js`** — JSON persistence for custom personas (model after `portfolioStore.js`)
+2. **`personaSchema.js`** — Zod validation schema for create and update
+3. **REST routes** — GET /personas, POST /personas, GET /personas/:id, PUT /personas/:id, DELETE /personas/:id (wired into `api.js`)
+4. **`buildReport()` async resolution** — extend to resolve custom persona IDs from store before falling back to presets
+5. **Preset protection middleware** — 403 on any write to preset IDs
+
+Defer:
+- Combined /personas/all endpoint: the frontend is pre-built and the API spec for the selector is not known yet — add only if the frontend requires it
+- Persona-level stress test (not stated in requirements; portfolios already have this)
+
+---
+
+## Complexity Assessment
+
+| Task | Complexity | Rationale |
+|------|------------|-----------|
+| personaStore.js (CRUD + JSON persistence) | Low | Direct copy of portfolioStore.js pattern with simpler data shape |
+| personaSchema.js (Zod) | Low | Fewer fields than portfolio, enum validation is simple |
+| Route wiring (api.js) | Low | Pattern already repeated 10x in api.js |
+| buildReport async custom resolution | Medium | Requires changing function signature or adding resolution step; must not break existing preset personas |
+| Preset protection (403 guard) | Low | Single middleware check on id before any write handler |
+| deployConfig template derivation | Low | Static lookup object by riskTolerance value |
+
+Total estimated scope: Low-Medium. The only non-trivial piece is extending `buildReport()` without breaking existing behavior.
 
 ---
 
 ## Sources
 
-- [Helmet.js official documentation](https://helmetjs.github.io/) — HIGH confidence
-- [Express.js Security Best Practices (official)](https://expressjs.com/en/advanced/best-practice-security.html) — HIGH confidence
-- [10 Best Practices for API Rate Limiting in 2025 — Zuplo](https://zuplo.com/learning-center/10-best-practices-for-api-rate-limiting-in-2025) — MEDIUM confidence
-- [Node.js Production Readiness Checklist — DEV Community](https://dev.to/axiom_agent_1dc642fa83651/the-nodejs-production-readiness-checklist-47-things-engineers-miss-before-shipping-5im) — MEDIUM confidence
-- [Node.js Structured Logging with Pino, Correlation IDs — DEV Community](https://dev.to/axiom_agent/nodejs-structured-logging-in-production-pino-correlation-ids-and-log-aggregation-262m) — MEDIUM confidence
-- [Pino Logger Complete Guide — SigNoz](https://signoz.io/guides/pino-logger/) — MEDIUM confidence
-- [Validation in Node.js: Joi vs Zod vs Express-Validator — Lead With Skills](https://www.leadwithskills.com/blogs/validation-nodejs-joi-zod-express-validator) — MEDIUM confidence
-- [How to Maintain Quality in Financial API Data — Intrinio](https://intrinio.com/blog/how-to-ensure-data-quality-when-using-financial-apis) — MEDIUM confidence
-- [Graceful Shutdown in Express — Code Concisely](https://www.codeconcisely.com/posts/graceful-shutdown-in-express/) — MEDIUM confidence
-- [Express Error Handling Patterns — Better Stack](https://betterstack.com/community/guides/scaling-nodejs/error-handling-express/) — MEDIUM confidence
-- [Building Production-Ready Node.js Express API — OneUptime](https://oneuptime.com/blog/post/2026-02-20-nodejs-express-production/view) — MEDIUM confidence
-- [API testing — Playwright official docs](https://playwright.dev/docs/api-testing) — HIGH confidence
-- [How to implement a health check in Node.js — LogRocket](https://blog.logrocket.com/how-to-implement-a-health-check-in-node-js/) — MEDIUM confidence
-- [Common API mistakes — LogRocket](https://blog.logrocket.com/common-api-mistakes-and-how-to-avoid-them-804fbcb9cc4b/) — MEDIUM confidence
-- .planning/codebase/CONCERNS.md — PRIMARY SOURCE (pre-existing gap analysis for this project)
-- .planning/PROJECT.md — PRIMARY SOURCE (constraints and active requirements)
+- `src/config/constants.js` — authoritative persona shape and deployConfig fields (direct inspection)
+- `src/services/reportBuilder.js` — persona consumption pattern; fallback behavior (direct inspection)
+- `src/services/portfolioStore.js` — CRUD + JSON persistence pattern to replicate (direct inspection)
+- `src/routes/api.js` — route conventions, `parseOrThrow` pattern, error handling (direct inspection)
+- `src/schemas/portfolioSchema.js` — Zod validation pattern to follow (direct inspection)
+- `src/errors/AppError.js` — error class hierarchy: NotFoundError, ValidationError, 403 needs adding (direct inspection)
+- `.planning/PROJECT.md` — milestone requirements and hard constraints (direct inspection)

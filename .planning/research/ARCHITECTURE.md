@@ -1,406 +1,311 @@
-# Architecture Patterns: Security & Production Hardening for Express.js
+# Architecture Patterns: Custom Persona CRUD Integration
 
-**Project:** APDS — Portfolio Defense System
-**Dimension:** Security middleware, structured logging, error handling layered into existing MVC
+**Domain:** Brownfield Express layered architecture — adding persona CRUD alongside existing portfolio CRUD
 **Researched:** 2026-04-14
-**Overall confidence:** HIGH (official Express docs + current library docs verified)
+**Confidence:** HIGH — conclusions drawn directly from reading the existing codebase, not from web sources
 
 ---
 
-## Context: What Already Exists
+## Existing Architecture (Observed)
 
-The current architecture is a clean three-layer Express.js app:
+The codebase follows a strict three-layer pattern:
 
 ```
-server.js
-  └── app.use(cors())             ← open, no origin restriction
-  └── app.use(express.json())
-  └── app.use(express.static())
-  └── app.use('/api', apiRouter)
-        └── src/routes/api.js    ← try-catch per route, console.error
-              └── src/services/  ← business logic
-                    └── src/config/constants.js
+HTTP Request
+     │
+     ▼
+src/routes/api.js          ← Route handlers, Zod validation, HTTP concern only
+     │
+     ▼
+src/services/              ← Business logic, data operations, domain rules
+     │
+     ▼
+data/*.json                ← JSON file persistence (portfolios.json, watchlists.json)
 ```
 
-Known gaps: open CORS, no security headers, no rate limiting, console.log logging, no centralized error handling, no graceful shutdown.
+Supporting layers:
+- `src/schemas/*.js` — Zod schemas, one file per resource
+- `src/errors/AppError.js` — Typed error hierarchy (AppError, NotFoundError, ValidationError)
+- `src/config/constants.js` — Static config, currently the ONLY home for PERSONAS
 
-The goal is to harden this stack without changing the route/service/data-access contract. All additions are middleware and cross-cutting concerns.
+Middleware stack (server.js) is fixed: httpLogger → helmet → cors → apiLimiter → json → static → apiRouter → notFoundHandler → errorHandler. No changes needed here.
 
 ---
 
-## Recommended Architecture: Hardened Middleware Stack
+## The Core Integration Problem
 
-The hardening fits entirely into `server.js` and two new modules. Routes and services are untouched except for adopting a structured error class.
+`buildReport()` in `reportBuilder.js` resolves personas exclusively from the in-memory `PERSONAS` constant:
 
-### Full Middleware Stack (in order)
+```javascript
+// reportBuilder.js line 27
+persona: PERSONAS[personaId] ?? PERSONAS.retail,
 
-```
-server.js
-  ├── [1] Environment validation (startup, not middleware)
-  ├── [2] app.use(pinoHttp)          ← request/response logging
-  ├── [3] app.use(helmet())          ← security headers
-  ├── [4] app.use(cors(config))      ← restricted origin
-  ├── [5] app.use(apiLimiter)        ← rate limiting on /api/*
-  ├── [6] app.use(express.json())    ← body parsing
-  ├── [7] app.use(express.static())  ← static frontend
-  ├── [8] app.use('/api', apiRouter) ← routes (unchanged)
-  ├── [9] app.use(notFoundHandler)   ← 404 for unmatched /api
-  └── [10] app.use(errorHandler)     ← centralized 4-arg error handler
+// reportBuilder.js line 59
+holdings: PRESET_HOLDINGS[personaId] ?? PRESET_HOLDINGS.retail,
 ```
 
-This ordering is load-bearing. Helmet and CORS must precede body parsing so security headers appear on every response including errors. The logging middleware comes first so every request is captured even if a later middleware rejects it. Rate limiting sits before route handlers but after CORS so rejected cross-origin requests don't consume rate limit budget.
+If a custom persona ID is passed (e.g., `cp_1713098400000_x7f2k`), both lookups fall through to the `retail` default. Custom persona IDs will never exist in the `PERSONAS` or `PRESET_HOLDINGS` constants. This is the single change point that makes the entire feature work.
+
+---
+
+## Recommended Architecture
+
+### New Files to Create
+
+```
+src/services/personaStore.js        ← CRUD operations for custom personas (mirrors portfolioStore.js)
+src/schemas/personaSchema.js        ← Zod validation schemas for create/update
+```
+
+### Files to Modify
+
+| File | Change | Scope |
+|------|--------|-------|
+| `src/services/reportBuilder.js` | Extend `buildReport()` to accept optional pre-loaded persona object | Minimal — 2-3 lines |
+| `src/routes/api.js` | Add persona CRUD routes + update `/defense-report` to load custom personas | Additive only |
+| `src/config/constants.js` | No change — preset personas stay frozen in constants |
+| `data/` | New `personas.json` file created automatically by `personaStore.js` on first write | No manual action |
+
+### Data Flow: Custom Persona Defense Report
+
+```
+GET /api/defense-report?persona=cp_1713098400000_x7f2k
+     │
+     ▼
+api.js route handler
+     │
+     ├─ Is personaId in PERSONAS (presets)? → use existing buildReport(personaId) path unchanged
+     │
+     └─ personaId starts with 'cp_'? (or not found in PERSONAS)
+          │
+          ▼
+     personaStore.getPersona(personaId)   ← load from personas.json
+          │
+          ├─ Not found → 404 NotFoundError
+          │
+          └─ Found → buildReport(personaId, customPersonaData)
+```
 
 ---
 
 ## Component Boundaries
 
-### New Components to Add
+### personaStore.js
 
-| Component | File | Responsibility | Communicates With |
-|-----------|------|---------------|-------------------|
-| Logger | `src/middleware/logger.js` | Create pino instance + pino-http middleware | server.js (mounts it), all other components can import the logger instance |
-| Security Headers | `server.js` inline | Mount helmet() with CSP relaxed for SPA | No outbound — sets response headers |
-| CORS Config | `src/config/cors.js` | Build cors options from env (allowed origins) | server.js mounts it |
-| Rate Limiter | `src/middleware/rateLimiter.js` | express-rate-limit instances for /api | server.js mounts it |
-| AppError Class | `src/errors/AppError.js` | Typed errors with statusCode + isOperational | Routes throw it, errorHandler catches it |
-| Error Handler | `src/middleware/errorHandler.js` | Centralized 4-arg handler; logs + responds | Receives from all routes via next(err) |
-| Not Found Handler | `src/middleware/notFoundHandler.js` | 404 for unmatched /api routes | Mounted before errorHandler |
-| Env Validation | `src/config/env.js` | Parse + validate env vars at startup, fail fast | Imported by server.js before anything else |
-| Graceful Shutdown | `server.js` inline | Handle SIGTERM/SIGINT, close server cleanly | server.listen return value |
+Responsibility: JSON persistence for custom personas only. Preset personas never touch this file.
 
-### Existing Components (unchanged contract)
+```
+getPersonas()           → Promise<CustomPersona[]>
+getPersona(id)          → Promise<CustomPersona | null>
+createPersona(data)     → Promise<CustomPersona>   — generates id, timestamps
+updatePersona(id, data) → Promise<CustomPersona>   — immutable update pattern
+deletePersona(id)       → Promise<void>
+```
 
-| Component | File | Notes |
-|-----------|------|-------|
-| API Router | `src/routes/api.js` | Routes change only to `throw new AppError(...)` instead of detecting status from message string |
-| Services | `src/services/*.js` | No changes — they already throw descriptive errors |
-| Config Constants | `src/config/constants.js` | PORT stays here; add ALLOWED_ORIGINS, RATE_LIMIT_* |
+ID format: `cp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}` — mirrors `pf_` and `wl_` conventions exactly.
+
+Custom persona shape stored in `personas.json`:
+
+```json
+{
+  "id": "cp_1713098400000_x7f2k",
+  "name": "My Conservative Fund",
+  "capital": 5000000,
+  "capitalLabel": "$5M",
+  "riskTolerance": "conservative",
+  "deployConfig": {
+    "immediateDefensivePct": 35,
+    "initialEquityPct": 20,
+    "broadeningPct": 25,
+    "reservePct": 20,
+    "bondTarget": 30,
+    "goldTarget": 10,
+    "equityTarget": 40,
+    "cashTarget": 15,
+    "intlTarget": 5
+  },
+  "createdAt": "2026-04-14T12:00:00.000Z",
+  "updatedAt": "2026-04-14T12:00:00.000Z"
+}
+```
+
+The `deployConfig` keys match the existing preset structure exactly (verified from `constants.js` lines 22-24). This ensures `buildReport()` uses them without any conditional branching.
+
+### personaSchema.js
+
+One create schema, one update schema (partial). Validates:
+- `name`: string, 1-100 chars
+- `capital`: number, positive
+- `capitalLabel`: string, optional (auto-derived if absent)
+- `riskTolerance`: enum `['conservative', 'moderate', 'aggressive']`
+- `deployConfig`: object with all numeric percentage fields, each 0-100
+- Business rule: percentages within `deployConfig` that must sum to 100 (`immediateDefensivePct + initialEquityPct + broadeningPct + reservePct`) enforced at service layer, not schema layer — follows the portfolio weight-sum precedent.
+
+### reportBuilder.js Change
+
+The minimal change: accept an optional second argument `overridePersona`:
+
+```javascript
+// BEFORE
+export async function buildReport(personaId = 'retail') {
+  // ...
+  persona: PERSONAS[personaId] ?? PERSONAS.retail,
+  holdings: PRESET_HOLDINGS[personaId] ?? PRESET_HOLDINGS.retail,
+```
+
+```javascript
+// AFTER
+export async function buildReport(personaId = 'retail', overridePersona = null) {
+  // ...
+  const resolvedPersona = overridePersona ?? PERSONAS[personaId] ?? PERSONAS.retail;
+  // ...
+  persona: resolvedPersona,
+  holdings: PRESET_HOLDINGS[personaId] ?? PRESET_HOLDINGS.retail,
+```
+
+The `holdings` line uses `PRESET_HOLDINGS` which only contains preset keys (`retail`, `blackrock`, `jpm`). Custom personas have no preset holdings — `PRESET_HOLDINGS[cp_xxx]` will return `undefined` and fall through to `PRESET_HOLDINGS.retail` (cash-only). This is acceptable: custom personas start with a cash-equivalent holdings template. No change needed to the holdings resolution for MVP.
+
+### api.js: New Routes
+
+New route block following the established pattern:
+
+```
+GET    /api/personas              ← list custom personas only (presets come from constants, separate)
+POST   /api/personas              ← create custom persona
+GET    /api/personas/presets      ← list the three fixed presets (read-only endpoint)
+GET    /api/personas/:id          ← get one custom persona
+PUT    /api/personas/:id          ← update custom persona
+DELETE /api/personas/:id          ← delete custom persona
+```
+
+The `/defense-report` route gets a one-time conditional check: if the `persona` query param is not a key in `PERSONAS`, attempt `personaStore.getPersona(id)` before calling `buildReport`.
+
+### Preset Persona Protection
+
+Presets (`retail`, `jpm`, `blackrock`) must never be editable or deletable. This is enforced in two places:
+
+1. `personaStore.js` does not contain the presets — you cannot find, update, or delete them there.
+2. The `DELETE /api/personas/:id` and `PUT /api/personas/:id` handlers only call `personaStore`, so a request with id `retail` will receive a `404 Not Found` (not found in custom personas file) rather than silently editing the constant.
+
+No additional guard code needed — the architecture enforces the constraint by topology.
 
 ---
 
-## Data Flow
+## Data Flow: Full CRUD Sequence
 
-### Request Lifecycle (Happy Path)
-
-```
-Client Request
-  → pino-http logs incoming req
-  → helmet sets security headers on res
-  → cors validates Origin header (rejects non-allowed → 403)
-  → rate limiter checks IP counter (rejects over-limit → 429)
-  → express.json parses body
-  → express.static serves frontend assets (short-circuits here for /)
-  → apiRouter routes to handler
-  → handler calls service
-  → service returns data
-  → handler calls res.json(data)
-  → pino-http logs outgoing res with status + duration
-```
-
-### Request Lifecycle (Error Path)
+### Create
 
 ```
-Client Request
-  → [same middleware stack]
-  → handler throws new AppError(message, statusCode) or unexpected Error
-  → next(err) invoked (manually in Express 4, automatically in Express 5)
-  → pino errorHandler logs err.stack + req context
-  → errorHandler sends:
-      { success: false, error: err.message }  ← operational errors
-      { success: false, error: 'Internal server error' }  ← unexpected (no leak)
+POST /api/personas { name, capital, riskTolerance, deployConfig }
+     │
+     ▼
+parseOrThrow(personaCreateSchema, req.body)    ← Zod validation
+     │
+     ▼
+personaStore.createPersona({ name, capital, ... })
+     │
+     ├─ validate deployConfig sum (service-layer business rule)
+     │
+     ├─ generate id: cp_${Date.now()}_${random}
+     │
+     ├─ attach timestamps
+     │
+     ├─ load personas.json → append → save (immutable array update)
+     │
+     └─ return created persona
+     │
+     ▼
+201 Created + persona JSON
 ```
 
-### Logging Flow
+### Defense Report for Custom Persona
 
 ```
-All log events → pino (structured JSON to stdout)
-  ├── Request log: { req, level: 'info', time, method, url, statusCode, responseTime }
-  ├── Service warnings: logger.warn({ symbol }, 'Quote fetch failed, using fallback')
-  ├── Error log: { err, req, level: 'error', time, stack }
-  └── Startup log: { level: 'info', msg: 'APDS running', port, env }
-```
-
-In development, stdout can be piped through `pino-pretty` for human-readable output. In production, stdout is raw JSON consumed by any log aggregator.
-
----
-
-## Patterns to Follow
-
-### Pattern 1: AppError Class for Typed Operational Errors
-
-The current pattern detects HTTP status from error message string (`err.message.includes('not found')`). This is fragile. Replace with a typed error class:
-
-```javascript
-// src/errors/AppError.js
-export class AppError extends Error {
-  constructor(message, statusCode = 500) {
-    super(message);
-    this.statusCode = statusCode;
-    this.isOperational = true; // vs unexpected programmer errors
-    Error.captureStackTrace(this, this.constructor);
-  }
-}
-```
-
-Routes then throw `new AppError('Portfolio not found', 404)` instead of detecting status from message strings. The centralized error handler reads `err.statusCode` directly.
-
-### Pattern 2: Centralized Error Handler (4-arg Signature)
-
-Express identifies error-handling middleware by its four-parameter signature. Position it last in `server.js` after all route and static middleware:
-
-```javascript
-// src/middleware/errorHandler.js
-export function errorHandler(err, req, res, next) {
-  const statusCode = err.statusCode ?? 500;
-  const isOperational = err.isOperational ?? false;
-
-  // Log all errors — structured with pino
-  req.log.error({ err, statusCode }, err.message);
-
-  // Never leak unexpected error details to clients
-  const message = isOperational ? err.message : 'Internal server error';
-
-  res.status(statusCode).json({ success: false, error: message });
-}
-```
-
-### Pattern 3: Middleware Ordering (Security-First)
-
-Helmet before CORS, CORS before rate limiting, rate limiting before body parsing. This ensures:
-- Security headers on ALL responses including early rejections
-- CORS rejects before consuming rate-limit budget
-- Body is only parsed for requests that pass all guards
-
-### Pattern 4: Structured Logger as Singleton
-
-Create one pino instance in `src/middleware/logger.js` and export it. Services import this logger directly instead of calling `console.log`. The pino-http middleware uses the same instance so request IDs and context propagate through the log stream.
-
-```javascript
-// src/middleware/logger.js
-import pino from 'pino';
-
-const isDev = process.env.NODE_ENV !== 'production';
-
-export const logger = pino({
-  level: process.env.LOG_LEVEL ?? 'info',
-  transport: isDev ? { target: 'pino-pretty' } : undefined,
-});
-
-export { pinoHttp } from 'pino-http'; // re-export for server.js
-```
-
-### Pattern 5: CORS Locked to localhost
-
-This is a single-user local dashboard. CORS should allow only `http://localhost:PORT`. The open `cors()` call currently allows all origins, which is unnecessary even for local use:
-
-```javascript
-// src/config/cors.js
-import { PORT } from './constants.js';
-
-export const corsOptions = {
-  origin: process.env.ALLOWED_ORIGINS
-    ? process.env.ALLOWED_ORIGINS.split(',')
-    : [`http://localhost:${PORT}`],
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
-  allowedHeaders: ['Content-Type'],
-};
-```
-
-### Pattern 6: Rate Limiting for External API Protection
-
-Yahoo Finance has rate limits. This app fetches from it on demand. A single burst of `/api/quotes` calls could exhaust the upstream limit. Rate limiting the `/api` router protects both the server and the upstream:
-
-```javascript
-// src/middleware/rateLimiter.js
-import { rateLimit } from 'express-rate-limit';
-
-// General API limiter
-export const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 200,                  // sufficient for intensive dashboard use
-  standardHeaders: true,     // return RateLimit-* headers
-  legacyHeaders: false,
-  message: { success: false, error: 'Too many requests, please slow down.' },
-});
-
-// Tighter limiter for market data endpoints (protects Yahoo Finance upstream)
-export const quotesLimiter = rateLimit({
-  windowMs: 60 * 1000,       // 1 minute
-  max: 30,                   // well below 60-second cache TTL benefit
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: { success: false, error: 'Quote requests throttled.' },
-});
-```
-
-### Pattern 7: Graceful Shutdown
-
-The server needs to handle SIGTERM and SIGINT to stop accepting new connections while in-flight requests complete. This is standard in containerized or process-managed deployments:
-
-```javascript
-// In server.js after server = app.listen(...)
-const shutdown = (signal) => {
-  logger.info({ signal }, 'Shutdown signal received');
-  server.close(() => {
-    logger.info('All connections closed, exiting');
-    process.exit(0);
-  });
-  // Force exit after 10s if connections don't drain
-  setTimeout(() => process.exit(1), 10_000).unref();
-};
-
-process.on('SIGTERM', () => shutdown('SIGTERM'));
-process.on('SIGINT',  () => shutdown('SIGINT'));
-```
-
-### Pattern 8: Environment Validation at Startup
-
-Fail fast with a clear error if required env vars are missing, rather than surfacing cryptic errors deep in request handling:
-
-```javascript
-// src/config/env.js
-const REQUIRED_VARS = []; // This app has no secrets; PORT has a default
-const OPTIONAL_VARS = {
-  PORT: '3000',
-  NODE_ENV: 'development',
-  LOG_LEVEL: 'info',
-  ALLOWED_ORIGINS: null,
-};
-
-export function validateEnv() {
-  for (const key of REQUIRED_VARS) {
-    if (!process.env[key]) throw new Error(`Missing required env var: ${key}`);
-  }
-  // Apply defaults for optional vars
-  for (const [key, defaultVal] of Object.entries(OPTIONAL_VARS)) {
-    if (!process.env[key] && defaultVal !== null) {
-      process.env[key] = defaultVal;
-    }
-  }
-}
+GET /api/defense-report?persona=cp_1713098400000_x7f2k
+     │
+     ▼
+api.js: personaId = req.query.persona || 'retail'
+     │
+     ├─ if (PERSONAS[personaId]) → buildReport(personaId)          ← preset path unchanged
+     │
+     └─ else → personaStore.getPersona(personaId)
+                    │
+                    ├─ null → 404 NotFoundError
+                    │
+                    └─ persona → buildReport(personaId, persona)
+                                      │
+                                      ▼
+                                 resolvedPersona = persona (override wins)
+                                 holdings = PRESET_HOLDINGS.retail (cash fallback)
+                                      │
+                                      ▼
+                                 full report JSON
 ```
 
 ---
 
 ## Anti-Patterns to Avoid
 
-### Anti-Pattern 1: Status Detection via String Matching
+### Anti-Pattern 1: Merging Custom Personas into constants.js at Runtime
 
-**What:** `err.message.includes('not found') ? 404 : 500`
-**Why bad:** Brittle — any wording change breaks status codes. Untestable without string coupling.
-**Instead:** Throw `new AppError('Portfolio not found', 404)` and read `err.statusCode` in handler.
+**What:** Writing to constants.js or using a module-level mutable cache as the source of truth for custom personas.
+**Why bad:** Module-level mutation violates the immutability rule, loses data on restart, creates hidden shared state, and breaks the established JSON-persistence pattern that already works.
+**Instead:** `personaStore.js` owns persistence; constants.js stays read-only and frozen.
 
-### Anti-Pattern 2: Leaking Stack Traces to Clients
+### Anti-Pattern 2: Overloading portfolioStore.js
 
-**What:** `res.status(500).json({ error: err.message })` on unexpected errors
-**Why bad:** Stack traces, file paths, and internal implementation details leak to the browser.
-**Instead:** Distinguish `isOperational` errors (safe to surface) from unexpected errors (return generic message, log internally).
+**What:** Adding persona functions to the existing `portfolioStore.js`.
+**Why bad:** Violates single-responsibility, file grows beyond 400 lines, makes testing harder, and breaks the `portfolioStore` module's clear purpose. The established pattern is one file per resource.
+**Instead:** New `personaStore.js` — mirrors the shape exactly.
 
-### Anti-Pattern 3: console.log as Production Logging
+### Anti-Pattern 3: Changing the buildReport Signature Drastically
 
-**What:** `console.log`, `console.error` throughout server and services
-**Why bad:** Unstructured, no log levels, no timestamps in machine-parseable format, no request context.
-**Instead:** pino logger singleton imported wherever logging is needed. console.* calls removed entirely.
+**What:** Replacing `personaId` string with a full persona object everywhere, requiring callers to always pre-load.
+**Why bad:** Breaks existing calls at `GET /api/defense-report` for preset IDs; forces changes across existing tests and consumers.
+**Instead:** Optional second argument with `null` default. Existing call sites require zero changes.
 
-### Anti-Pattern 4: Mounting Rate Limiter After Routes
+### Anti-Pattern 4: Putting deployConfig Sum Validation in the Zod Schema
 
-**What:** Placing `app.use(rateLimiter)` after `app.use('/api', apiRouter)`
-**Why bad:** Rate limiter never executes — routes handle the request first.
-**Instead:** Rate limiter must precede all route handlers in the middleware stack.
-
-### Anti-Pattern 5: Blocking Shutdown Without Drain
-
-**What:** `process.exit(0)` on SIGTERM without calling `server.close()`
-**Why bad:** In-flight requests are killed mid-response; clients get connection resets.
-**Instead:** `server.close(callback)` lets current connections finish before exit.
-
-### Anti-Pattern 6: Helmet With CSP Blocking the SPA
-
-**What:** Default Helmet CSP blocks inline scripts, which vanilla JS SPAs often use
-**Why bad:** The pre-built SPA may stop working in browser after Helmet is added.
-**Instead:** Set CSP to `false` in helmet config initially, or explicitly allow `'self'` scripts. Audit the SPA's inline script usage first.
+**What:** Adding a `.refine()` check in `personaSchema.js` that validates the four deployment percentages sum to 100.
+**Why bad:** Inconsistent with how portfolio weight-sum validation works — that business rule lives in the service layer. Cross-field sum validation is a business rule, not a shape rule.
+**Instead:** Service layer in `personaStore.createPersona()` throws `ValidationError` if sum check fails, same as `createPortfolio`.
 
 ---
 
-## Suggested Build Order
+## Build Order
 
-Components must be built in this dependency order within the milestone:
+The feature has a clear dependency chain. Build in this sequence:
 
-```
-Phase 1 (Foundation)
-  1. AppError class          ← no deps, needed by everything else
-  2. env.js validation       ← no deps, startup-only
+1. **`src/schemas/personaSchema.js`** — no dependencies, pure Zod, testable immediately
+2. **`src/services/personaStore.js`** — depends on schema (for understanding shape); mirrors portfolioStore.js structure
+3. **`src/services/reportBuilder.js` (modification)** — minimal change, add optional `overridePersona` param
+4. **`src/routes/api.js` (modification)** — wire new store and new routes; update defense-report handler
 
-Phase 2 (Cross-Cutting Infrastructure)
-  3. logger.js (pino)        ← depends on env vars (LOG_LEVEL, NODE_ENV)
-  4. corsOptions config      ← depends on env vars (ALLOWED_ORIGINS, PORT)
-  5. rateLimiter.js          ← no deps beyond express-rate-limit
-
-Phase 3 (Middleware Wiring)
-  6. errorHandler.js         ← depends on AppError class + logger
-  7. notFoundHandler.js      ← no deps
-  8. server.js refactor      ← assembles all above in correct order
-
-Phase 4 (Service Cleanup)
-  9. Replace console.* in services with logger imports
-  10. Replace string-based status detection in routes with AppError throws
-
-Phase 5 (Testing)
-  11. E2E tests validate security headers present
-  12. E2E tests validate rate limit headers
-  13. E2E tests validate error response shape consistency
-```
-
-This order ensures each component can be added and tested independently before the next builds on it.
-
----
-
-## New File Layout
-
-```
-src/
-  config/
-    constants.js    ← existing (add RATE_LIMIT_* constants)
-    cors.js         ← NEW: CORS options object
-    env.js          ← NEW: env validation + defaults
-  errors/
-    AppError.js     ← NEW: typed operational error class
-  middleware/
-    logger.js       ← NEW: pino instance + pino-http export
-    rateLimiter.js  ← NEW: apiLimiter + quotesLimiter
-    errorHandler.js ← NEW: centralized 4-arg error handler
-    notFoundHandler.js ← NEW: 404 for unmatched /api routes
-  routes/
-    api.js          ← existing (throw AppError instead of string-detect)
-  services/
-    *.js            ← existing (replace console.* with logger.*)
-server.js           ← existing (restructure middleware stack)
-```
+This order ensures each piece can be unit-tested before wiring into the next layer.
 
 ---
 
 ## Scalability Considerations
 
-| Concern | Current State | After Hardening |
-|---------|--------------|----------------|
-| Concurrent users | Open CORS + no limiting = abuse possible | Rate limiting + CORS restriction contains surface area |
-| Yahoo Finance upstream | No throttle on client side — burst possible | quotesLimiter + existing 60s cache prevents abuse |
-| Log volume | console.log uncontrolled | pino log levels allow runtime filtering (LOG_LEVEL=warn) |
-| Error debugging | Stack traces in client response | Stack in server logs, clean message to client |
-| Deployment reliability | No graceful shutdown | SIGTERM drain allows zero-downtime restarts |
+| Concern | At <100 custom personas | At 1000+ custom personas |
+|---------|------------------------|--------------------------|
+| Read performance | Instant — full file load is fine | Load-all-then-find degrades; add indexed map if needed |
+| Write performance | Full file rewrite is fine | Still acceptable for single-user dashboard |
+| Concurrent writes | No risk — single-user local dashboard | Not a concern per project constraints |
+| File growth | personas.json stays small | JSON readable, manageable |
+
+JSON file persistence is explicitly validated as sufficient for this milestone in PROJECT.md. No database introduction warranted.
 
 ---
 
 ## Sources
 
-- [Express Security Best Practices (official)](https://expressjs.com/en/advanced/best-practice-security.html) — HIGH confidence
-- [Express Error Handling Guide (official)](https://expressjs.com/en/guide/error-handling.html) — HIGH confidence
-- [Express Graceful Shutdown (official)](https://expressjs.com/en/advanced/healthcheck-graceful-shutdown.html) — HIGH confidence
-- [Rate Limiting in Express.js — Better Stack](https://betterstack.com/community/guides/scaling-nodejs/rate-limiting-express/) — MEDIUM confidence (verified against official express-rate-limit docs)
-- [Pino Logger Complete Guide — Better Stack](https://betterstack.com/community/guides/logging/how-to-install-setup-and-use-pino-to-log-node-js-applications/) — MEDIUM confidence
-- [helmet vs cors vs express-rate-limit — PkgPulse 2026](https://www.pkgpulse.com/blog/helmet-vs-cors-vs-express-rate-limit-express-security-2026) — MEDIUM confidence
-- [Node.js Security Best Practices 2026 — Medium](https://medium.com/@sparklewebhelp/node-js-security-best-practices-for-2026-3b27fb1e8160) — LOW confidence (WebSearch only, no official verification)
-
----
-
-*Architecture research: 2026-04-14*
+- Direct codebase analysis (HIGH confidence):
+  - `/home/claude/projects/jdsbo/APDS-complete/src/services/portfolioStore.js` — persistence pattern
+  - `/home/claude/projects/jdsbo/APDS-complete/src/services/reportBuilder.js` — persona resolution
+  - `/home/claude/projects/jdsbo/APDS-complete/src/routes/api.js` — route and validation pattern
+  - `/home/claude/projects/jdsbo/APDS-complete/src/config/constants.js` — PERSONAS structure
+  - `/home/claude/projects/jdsbo/APDS-complete/src/schemas/portfolioSchema.js` — schema pattern
+  - `/home/claude/projects/jdsbo/APDS-complete/src/errors/AppError.js` — error types
+  - `/home/claude/projects/jdsbo/APDS-complete/server.js` — middleware stack
+  - `/home/claude/projects/jdsbo/APDS-complete/.planning/PROJECT.md` — milestone requirements
