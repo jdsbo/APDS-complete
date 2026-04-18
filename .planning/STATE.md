@@ -1,9 +1,9 @@
 ---
 gsd_state_version: 1.0
-milestone: v1.0
-milestone_name: milestone
-status: verifying
-stopped_at: Completed 04-test-coverage 04-03-PLAN.md
+milestone: v1.1
+milestone_name: custom-personas
+status: defining_requirements
+stopped_at: Milestone v1.1 started
 last_updated: "2026-04-17T19:54:47.429Z"
 last_activity: 2026-04-17
 progress:
@@ -21,13 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-14)
 
 **Core value:** Real-time portfolio stress scoring from live market data — investors must see an accurate, up-to-date stress assessment with actionable signals at any moment.
-**Current focus:** Phase 04 — test-coverage
+**Current focus:** Milestone v1.1 — Custom Personas
 
 ## Current Position
 
-Phase: 04
-Plan: Not started
-Status: Phase complete — ready for verification
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-04-18 — Milestone v1.1 started
 Last activity: 2026-04-17
 
 Progress: [░░░░░░░░░░] 0%

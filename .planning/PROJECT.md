@@ -23,14 +23,20 @@ Real-time portfolio stress scoring from live market data — investors must see 
 - ✓ Five-view SPA frontend (Summary, Analysis, Action, Deploy, Insights) — existing
 - ✓ REST API with health check, quotes, defense report, portfolio, and watchlist endpoints — existing
 - ✓ Express server serving pre-built frontend as static assets — existing
+- ✓ Security hardening (CORS, headers, rate limiting) — v1.0 Phase 1
+- ✓ Structured error handling with typed errors — v1.0 Phase 1
+- ✓ Structured pino logging with correlation IDs — v1.0 Phase 2
+- ✓ Data integrity (isLiveData fix, freshness fields) — v1.0 Phase 2
+- ✓ Zod input validation on all endpoints — v1.0 Phase 3
+- ✓ Component health check + graceful shutdown — v1.0 Phase 3
+- ✓ Unit, integration, and E2E test coverage — v1.0 Phase 4
 
 ### Active
 
-- [x] Security hardening (CORS restrictions, security headers, rate limiting) — Validated in Phase 1
-- [x] Error handling robustness (structured errors, proper HTTP status codes) — Validated in Phase 1
-- [x] Input validation improvements (portfolio updates, edge cases) — Validated in Phase 3
-- [x] Production readiness — structured logging (Phase 2), env config (Phase 1), graceful shutdown (Phase 3)
-- [x] E2E test coverage for critical user flows — Validated in Phase 4
+- [ ] Custom Persona CRUD (create, edit, delete with name, capital, risk tolerance, deployment strategy)
+- [ ] Defense Report generation for each custom persona
+- [ ] Preset personas (Retail, JPM, BlackRock) remain fixed and uneditable
+- [ ] Custom persona JSON persistence (like portfolios)
 
 ### Out of Scope
 
@@ -46,7 +52,8 @@ Real-time portfolio stress scoring from live market data — investors must see 
 - **Data source:** Yahoo Finance API via `yahoo-finance2` library
 - **Persistence:** JSON files in `data/` directory (portfolios.json, watchlists.json)
 - **Testing:** Playwright E2E tests exist in `tests/e2e.spec.mjs`
-- **Known concerns:** Open CORS, missing security headers, no rate limiting, console.log-based logging, some validation gaps
+- **v1.0 complete:** Security, logging, validation, testing all hardened
+- **Personas:** Currently hardcoded in constants.js — 3 preset personas with fixed config
 
 ## Constraints
 
@@ -81,4 +88,15 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-04-17 after Phase 4 completion — all phases complete*
+## Current Milestone: v1.1 Custom Personas
+
+**Goal:** User kann eigene Investor-Personas erstellen, bearbeiten und löschen — jede mit eigenem Defense Report.
+
+**Target features:**
+- Custom Persona CRUD (Name, Kapital, Risikotoleranz, Deployment-Strategie)
+- Defense Report für jede Custom Persona
+- Presets (Retail, JPM, BlackRock) bleiben fix/unantastbar
+- Persistenz in JSON (wie Portfolios)
+
+---
+*Last updated: 2026-04-18 after milestone v1.1 start*
