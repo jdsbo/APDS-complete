@@ -1,0 +1,154 @@
+import { test, describe, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { scoreSentiment, classifySignal, POSITIVE_KEYWORDS, NEGATIVE_KEYWORDS } from '../src/services/signalService.js';
+
+describe('scoreSentiment — keyword-based', () => {
+  test('positive keywords net positive', () => {
+    assert.ok(scoreSentiment('Stocks surge as earnings beat expectations and rally continues') >= 3);
+  });
+  test('negative keywords net negative', () => {
+    assert.ok(scoreSentiment('Market crash triggers massive losses, growth fears mount') <= -3);
+  });
+  test('no keywords → neutral (0)', () => {
+    assert.equal(scoreSentiment('Company announces quarterly earnings at 2pm'), 0);
+  });
+  test('case insensitive', () => {
+    const a = scoreSentiment('surge');
+    const b = scoreSentiment('SURGE');
+    assert.equal(a, b);
+  });
+  test('mixed signals average', () => {
+    const score = scoreSentiment('surge and crash'); // +1 -1 = 0
+    assert.equal(score, 0);
+  });
+});
+
+describe('classifySignal — thresholds', () => {
+  test('+2 → bullish', () => {
+    assert.equal(classifySignal(2).signal, 'bullish');
+  });
+  test('+3 → bullish', () => {
+    assert.equal(classifySignal(3).signal, 'bullish');
+  });
+  test('-2 → bearish', () => {
+    assert.equal(classifySignal(-2).signal, 'bearish');
+  });
+  test('1 → neutral', () => {
+    assert.equal(classifySignal(1).signal, 'neutral');
+  });
+  test('-1 → neutral', () => {
+    assert.equal(classifySignal(-1).signal, 'neutral');
+  });
+  test('0 → neutral', () => {
+    assert.equal(classifySignal(0).signal, 'neutral');
+  });
+  test('rationale is a non-empty string', () => {
+    const { rationale } = classifySignal(3);
+    assert.equal(typeof rationale, 'string');
+    assert.ok(rationale.length > 0);
+  });
+});
+
+// W-7 revision: assert keyword lists contain only single-word tokens
+describe('keyword lists — W-7 single-word invariant', () => {
+  test('POSITIVE_KEYWORDS contains no whitespace-bearing entries', () => {
+    for (const kw of POSITIVE_KEYWORDS) {
+      assert.ok(!/\s/.test(kw), `POSITIVE_KEYWORDS contains multi-word entry: "${kw}" — will not match with \\b regex`);
+    }
+  });
+  test('NEGATIVE_KEYWORDS contains no whitespace-bearing entries', () => {
+    for (const kw of NEGATIVE_KEYWORDS) {
+      assert.ok(!/\s/.test(kw), `NEGATIVE_KEYWORDS contains multi-word entry: "${kw}" — will not match with \\b regex`);
+    }
+  });
+});
+
+// Integration-ish tests with stubbed newsService
+describe('getSignalForTicker', () => {
+  const ORIGINAL_FETCH = globalThis.fetch;
+  const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
+  afterEach(() => {
+    globalThis.fetch = ORIGINAL_FETCH;
+    if (ORIGINAL_NODE_ENV === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = ORIGINAL_NODE_ENV;
+  });
+
+  async function freshSignalService(bust) {
+    // Ensure NODE_ENV is 'test' so test helpers in newsService are usable if needed
+    process.env.NODE_ENV = 'test';
+    await import(`../src/services/newsService.js?sigt=${bust ?? Date.now()}`);
+    return await import(`../src/services/signalService.js?sigt=${bust ?? Date.now()}`);
+  }
+
+  test('bullish signal on positive articles', async () => {
+    globalThis.fetch = async () => ({
+      ok: true, status: 200,
+      json: async () => ({ status: 'ok', totalResults: 3, articles: [
+        { source: { name: 'X' }, title: 'Stocks surge as profits beat estimates', description: 'Growth accelerates', url: 'u1', publishedAt: '2026-04-18T00:00:00Z', content: null },
+        { source: { name: 'Y' }, title: 'Rally continues on upgrade', description: 'Strong buy rating', url: 'u2', publishedAt: '2026-04-18T01:00:00Z', content: null },
+        { source: { name: 'Z' }, title: 'Bullish momentum builds', description: 'Gains across sectors', url: 'u3', publishedAt: '2026-04-18T02:00:00Z', content: null },
+      ] }),
+    });
+    const { getSignalForTicker } = await freshSignalService('a');
+    const result = await getSignalForTicker('SPY', { apiKey: 'test-key' });
+    assert.equal(result.signal, 'bullish');
+    assert.ok(result.confidence > 0);
+    assert.equal(result.articles.length, 3);
+    assert.match(result.disclaimer, /not investment advice/i);
+  });
+
+  test('bearish signal on negative articles', async () => {
+    globalThis.fetch = async () => ({
+      ok: true, status: 200,
+      json: async () => ({ status: 'ok', totalResults: 3, articles: [
+        { source: { name: 'X' }, title: 'Stocks crash as losses mount', description: 'Massive decline', url: 'u1', publishedAt: '2026-04-18T00:00:00Z', content: null },
+        { source: { name: 'Y' }, title: 'Sell-off continues on downgrade', description: 'Bearish outlook', url: 'u2', publishedAt: '2026-04-18T01:00:00Z', content: null },
+        { source: { name: 'Z' }, title: 'Growth fears trigger selloff', description: 'Losses accelerate', url: 'u3', publishedAt: '2026-04-18T02:00:00Z', content: null },
+      ] }),
+    });
+    const { getSignalForTicker } = await freshSignalService('b');
+    const result = await getSignalForTicker('QQQ', { apiKey: 'test-key' });
+    assert.equal(result.signal, 'bearish');
+  });
+
+  test('fail-soft on missing key propagates', async () => {
+    const { getSignalForTicker } = await freshSignalService('c');
+    const result = await getSignalForTicker('SPY', { apiKey: undefined });
+    assert.equal(result.signal, 'unavailable');
+    assert.equal(result.reason, 'api_key_missing');
+    assert.match(result.disclaimer, /not investment advice/i);
+  });
+
+  test('neutral on empty articles', async () => {
+    globalThis.fetch = async () => ({
+      ok: true, status: 200,
+      json: async () => ({ status: 'ok', totalResults: 0, articles: [] }),
+    });
+    const { getSignalForTicker } = await freshSignalService('d');
+    const result = await getSignalForTicker('SPY', { apiKey: 'test-key' });
+    assert.equal(result.signal, 'neutral');
+    assert.equal(result.confidence, 0);
+  });
+
+  test('envelope contains all required fields', async () => {
+    globalThis.fetch = async () => ({
+      ok: true, status: 200,
+      json: async () => ({ status: 'ok', totalResults: 0, articles: [] }),
+    });
+    const { getSignalForTicker } = await freshSignalService('e');
+    const r = await getSignalForTicker('SPY', { apiKey: 'test-key' });
+    for (const key of ['ticker', 'signal', 'confidence', 'rationale', 'articles', 'disclaimer', 'fetchedAt']) {
+      assert.ok(Object.prototype.hasOwnProperty.call(r, key), `Missing field: ${key}`);
+    }
+  });
+
+  test('top articles capped at 5', async () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({
+      source: { name: 'X' }, title: `art ${i}`, description: 'surge', url: `u${i}`, publishedAt: '2026-04-18T00:00:00Z', content: null,
+    }));
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ status: 'ok', totalResults: 20, articles: many }) });
+    const { getSignalForTicker } = await freshSignalService('f');
+    const r = await getSignalForTicker('SPY', { apiKey: 'test-key' });
+    assert.ok(r.articles.length <= 5);
+  });
+});
