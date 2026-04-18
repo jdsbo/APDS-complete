@@ -6,6 +6,7 @@ import portfolios from './portfolios.js';
 import watchlists from './watchlists.js';
 import personas from './personas.js';
 import forecast from './forecast.js';
+import signals from './signals.js';
 
 const router = Router();
 
@@ -19,5 +20,6 @@ router.use('/portfolios', portfolios);
 router.use('/watchlists', watchlists);
 router.use('/personas', personas);
 router.use('/forecast', forecast);
+router.use('/signals', signals);
 
 export default router;
