@@ -37,13 +37,13 @@ Requirements for the v2.0 Smart Advisor milestone — wizard-guided persona crea
 
 ### New Frontend (React + Vite)
 
-- [ ] **UI-01**: New `frontend/` directory scaffold with React 19 + Vite 8 + Vitest; separate `frontend/package.json`; root `postinstall` installs frontend deps
-- [ ] **UI-02**: Development mode runs Express :5000 + Vite :5173 with `server.proxy['/api']`; production builds to `frontend/dist/` and Express serves it with SPA fallback
+- [x] **UI-01**: New `frontend/` directory scaffold with React 19 + Vite 8 + Vitest; separate `frontend/package.json`; root `postinstall` installs frontend deps
+- [x] **UI-02**: Development mode runs Express :5000 + Vite :5173 with `server.proxy['/api']`; production builds to `frontend/dist/` and Express serves it with SPA fallback
 - [ ] **UI-03**: Dashboard uses hero + tabs layout — persona selector + stress KPI + allocation donut always visible; tabs for Forecast, News/Signals, Portfolio, Settings
 - [ ] **UI-04**: Dashboard integrates all 5 v1.x views (Summary, Analysis, Action, Deploy, Insights) as React components, preserving existing content + stress engine behavior
-- [ ] **UI-05**: Wizard UI is built with React Hook Form + Zod resolver (shared schemas with backend) + Zustand for cross-step state
-- [ ] **UI-06**: `server.js` serves `frontend/dist/` with `no-cache, must-revalidate` headers on `index.html` and `max-age=31536000, immutable` on `/assets/*`
-- [ ] **UI-07**: GET `/api/version` returns build hash; frontend detects stale bundle on version mismatch and shows "new version available — refresh" banner
+- [x] **UI-05**: Wizard UI is built with React Hook Form + Zod resolver (shared schemas with backend) + Zustand for cross-step state
+- [x] **UI-06**: `server.js` serves `frontend/dist/` with `no-cache, must-revalidate` headers on `index.html` and `max-age=31536000, immutable` on `/assets/*`
+- [x] **UI-07**: GET `/api/version` returns build hash; frontend detects stale bundle on version mismatch and shows "new version available — refresh" banner
 
 ### Infrastructure
 
@@ -110,13 +110,13 @@ See `.planning/milestones/v1.0-*` and `.planning/milestones/v1.1-*` for archived
 | SIG-05 | Phase 8 | Pending |
 | SIG-06 | Phase 8 | Pending |
 | SIG-07 | Phase 7 | Complete |
-| UI-01 | Phase 8 | Pending |
-| UI-02 | Phase 8 | Pending |
+| UI-01 | Phase 8 | Complete |
+| UI-02 | Phase 8 | Complete |
 | UI-03 | Phase 8 | Pending |
 | UI-04 | Phase 8 | Pending |
-| UI-05 | Phase 8 | Pending |
-| UI-06 | Phase 8 | Pending |
-| UI-07 | Phase 8 | Pending |
+| UI-05 | Phase 8 | Complete |
+| UI-06 | Phase 8 | Complete |
+| UI-07 | Phase 8 | Complete |
 | INF-01 | Phase 7 | Complete |
 | INF-02 | Phase 7 | Complete |
 | INF-03 | Phase 7 | Complete |

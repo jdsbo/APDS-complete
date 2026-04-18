@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Smart Advisor
-status: verifying
-stopped_at: Completed 07-03-PLAN.md (signals service + /api/signals/* endpoints). Phase 07 complete, ready for verification + Phase 08 frontend.
-last_updated: "2026-04-18T21:27:45.866Z"
+status: executing
+stopped_at: Completed 08-01-PLAN.md (frontend scaffold). React 19 + Vite 8 + dev proxy + design tokens + apiClient + Zustand + /api/version + cache headers all in place. Ready for 08-02 wizard.
+last_updated: "2026-04-18T23:15:23.653Z"
 last_activity: 2026-04-18
 progress:
   total_phases: 2
   completed_phases: 1
-  total_plans: 3
-  completed_plans: 3
+  total_plans: 6
+  completed_plans: 4
   percent: 50
 ---
 
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-18)
 
 **Core value:** Real-time portfolio stress scoring from live market data — investors must see an accurate, up-to-date stress assessment with actionable signals at any moment.
-**Current focus:** Phase 07 — Backend — Forecast, Signals, Infrastructure
+**Current focus:** Phase 08 — Frontend — React+Vite, Wizard, Dashboard, Integration
 
 ## Current Position
 
-Phase: 8
-Plan: Not started
-Status: Phase complete — ready for verification, then Phase 08 (frontend)
+Phase: 08 (Frontend — React+Vite, Wizard, Dashboard, Integration) — EXECUTING
+Plan: 2 of 3
+Status: Ready to execute
 Last activity: 2026-04-18
 
 Progress: [█████░░░░░] 50% (1 of 2 phases complete; Phase 07 fully delivered, Phase 08 next)
@@ -52,6 +52,7 @@ Progress: [█████░░░░░] 50% (1 of 2 phases complete; Phase 07
 | 07-03 | 12m 54s | 3 | 10 | 2026-04-18 |
 
 *Updated after each plan completion*
+| Phase 08-frontend-react-vite-wizard-dashboard-integration P01 | 11m 5s | 3 tasks | 38 files |
 
 ## Accumulated Context
 
@@ -82,6 +83,15 @@ Progress: [█████░░░░░] 50% (1 of 2 phases complete; Phase 07
 - COMPANY_NAMES map in constants.js for ticker→name disambiguation — eliminates ambiguity in NewsAPI queries (07-03)
 - W-6 NODE_ENV-gated test helpers (__testSetBudget / __testResetCache) throw in production to prevent state corruption; four dedicated tests verify both allowed + blocked paths (07-03)
 - W-7 single-word-token-only keyword lists with invariant test — multi-word phrases cannot survive a code review because `\b`-bound regex would silently not match them (07-03)
+- Vite 8 / Rolldown manualChunks must be a function (object form rejected) — fixed inline in 08-01; STACK.md notes Vite 8 syntax change
+- concurrently@9.2.2 not on registry → corrected to 9.2.1 (latest available); STACK.md should be updated (08-01)
+- /api/version buildHash = manifest.json mtime+size in base36 (deterministic, cheap, no extra deps); dev-{ts} fallback when manifest missing (08-01)
+- Zustand partialize excludes wizard.currentStep + visitedSteps + ui.activeTab — refresh resumes draft answers but lands on step 0 to confirm (08-01)
+- VersionBanner suppressed in dev mode (bundled __APP_VERSION__='dev' short-circuits mismatch flag) — avoids false-positive toasts (08-01)
+- ErrorBoundary mounted OUTSIDE QueryClientProvider — query errors never crash the boundary handler itself (08-01)
+- USE_LEGACY_SPA env var defaults false → serves frontend/dist/, =true serves public/ (D-01 staged flip — delete public/ in v2.0.1 once stable) (08-01)
+- Differentiated cache headers via setHeaders callback in express.static: index.html `no-cache, must-revalidate`, /assets/* `public, max-age=31536000, immutable` (P-FE-5, 08-01)
+- envPrefix:['VITE_'] explicit in vite.config.js + grep guard in Playwright smoke test (P-FE-1, 08-01) — backend secrets like NEWSAPI_KEY can never accidentally bundle into client JS
 
 ### Carried forward from v1.1
 
@@ -101,6 +111,6 @@ None captured via /gsd:add-todo.
 
 ## Session Continuity
 
-Last session: 2026-04-18T21:20:08.364Z
-Stopped at: Completed 07-03-PLAN.md (signals service + /api/signals/* endpoints). Phase 07 complete, ready for verification + Phase 08 frontend.
+Last session: 2026-04-18T23:15:23.650Z
+Stopped at: Completed 08-01-PLAN.md (frontend scaffold). React 19 + Vite 8 + dev proxy + design tokens + apiClient + Zustand + /api/version + cache headers all in place. Ready for 08-02 wizard.
 Resume file: None
