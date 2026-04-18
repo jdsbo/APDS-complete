@@ -85,7 +85,7 @@ Plans:
 **Plans**: 2 plans
 Plans:
 - [x] 06-01-PLAN.md — ForbiddenError class + five persona CRUD routes (GET list, GET by id, POST, PUT, DELETE) with preset-immutability 403 guards and Playwright E2E suite
-- [ ] 06-02-PLAN.md — Wire /defense-report through resolvePersona, remove silent retail fallback (Pitfall 6), add custom-persona E2E report test
+- [x] 06-02-PLAN.md — Wire /defense-report through resolvePersona, remove silent retail fallback (Pitfall 6), add custom-persona E2E report test
 
 ## Progress
 

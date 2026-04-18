@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Custom Personas
-status: executing
-stopped_at: Completed 06-01-PLAN.md — persona CRUD routes + preset 403 guard shipped; Plan 06-02 defense-report wiring next
-last_updated: "2026-04-18T14:43:39.804Z"
+status: verifying
+stopped_at: Completed 06-02-PLAN.md — defense-report wired through resolvePersona + silent retail fallback removed; Phase 06 ready for verification
+last_updated: "2026-04-18T14:52:56.273Z"
 last_activity: 2026-04-18
 progress:
   total_phases: 2
-  completed_phases: 1
+  completed_phases: 2
   total_plans: 4
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-04-14)
 
 Phase: 06 (Routes + Preset Protection) — EXECUTING
 Plan: 2 of 2
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-04-18
 
 Progress: [░░░░░░░░░░] 0%
@@ -58,6 +58,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 05-schema-store-report-integration P01 | 4min | 2 tasks | 5 files |
 | Phase 05-schema-store-report-integration P02 | 3min | 2 tasks | 5 files |
 | Phase 06-routes-preset-protection P01 | 6min | 2 tasks | 4 files |
+| Phase 06-routes-preset-protection P02 | 6min | 1 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -117,6 +118,9 @@ Recent decisions affecting current work:
 - [Phase 06-routes-preset-protection]: GET /api/personas/:id delegates to resolvePersona (not getPersona directly) — single source of truth for preset+custom lookup with automatic NotFoundError for unknown IDs
 - [Phase 06-routes-preset-protection]: DELETE returns 204 via res.status(204).end() — empty body per HTTP spec; Playwright test asserts text === '' to catch future body-leak regressions
 - [Phase 06-routes-preset-protection]: E2E test isolation: runId = Date.now() suffix + safeDelete helper + test.afterAll cleanup — survives case-insensitive name uniqueness enforced at store layer
+- [Phase 06-routes-preset-protection]: Plan 06-02: Route handler resolves persona BEFORE calling buildReport — resolvePersona throws NotFoundError for unknown IDs which bubbles via next(err) to errorHandler (404 NOT_FOUND). No catch-and-silent-fallback pattern.
+- [Phase 06-routes-preset-protection]: Plan 06-02: Silent '?? PERSONAS.retail' fallback removed from reportBuilder.js line 27 (Pitfall 6 fix) — PRESET_HOLDINGS.retail fallback on line 59 intentionally preserved per D-06 (custom holdings deferred to v2).
+- [Phase 06-routes-preset-protection]: Plan 06-02: buildReport call shape kept as buildReport(personaId, persona) — personaId still drives PRESET_HOLDINGS lookup; custom personas can't opt into custom holdings until v2. Backward compat preserved: all 78 Phase 5 unit tests green without modification.
 
 ### Pending Todos
 
@@ -129,6 +133,6 @@ None currently.
 
 ## Session Continuity
 
-Last session: 2026-04-18T14:43:28.071Z
-Stopped at: Completed 06-01-PLAN.md — persona CRUD routes + preset 403 guard shipped; Plan 06-02 defense-report wiring next
+Last session: 2026-04-18T14:52:56.268Z
+Stopped at: Completed 06-02-PLAN.md — defense-report wired through resolvePersona + silent retail fallback removed; Phase 06 ready for verification
 Resume file: None
