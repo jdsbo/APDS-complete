@@ -45,18 +45,23 @@ See `.planning/milestones/v1.1-ROADMAP.md` for full details.
 **Requirements**: INF-01, INF-02, INF-03, INF-04, FCST-01, FCST-02, FCST-03, FCST-04, FCST-05, FCST-06, SIG-01, SIG-02, SIG-03, SIG-04, SIG-07
 **Success Criteria** (what must be TRUE):
   1. `GET /api/forecast/:portfolioId?horizon=1y|5y|10y|20y` returns P10/P50/P90 percentile bands and a `successRate` from a seeded, bootstrap-sampled Monte Carlo simulation
-  2. `GET /api/forecast/persona/:personaId` returns a forecast derived from the persona's `deployConfig` — preset and custom personas both work
+  2. `GET /api/forecast/persona/:personaId` returns a forecast derived from the persona's `deployConfig` — preset and custom personas both work (retail falls back to deployConfig because its preset is all-CASH)
   3. `GET /api/signals` returns per-ticker `{signal, confidence, rationale, articles, disclaimer}` for every symbol in `TRACKED_SYMBOLS`; `GET /api/signals/:ticker` returns the same plus top 3–5 headlines with source/title/timestamp/URL/snippet
   4. News caching protects the NewsAPI 100/day free-tier quota — 30-min per-ticker TTL plus a daily budget counter; at 95/100 the service fails soft with `{signal: 'unavailable', reason: 'quota_exhausted'}` and when `NEWSAPI_KEY` is missing returns `{signal: 'unavailable', reason: 'api_key_missing'}` instead of crashing
-  5. Backend builds and all v1.0 + v1.1 behavior remains intact — `src/routes/api.js` is split into per-resource files (health, quotes, reports, portfolios, watchlists, personas, forecast, signals) with an `index.js` mounter, Node engine is `^20.19 || >=22.12`, new env vars (`NEWSAPI_KEY`, `SIMULATION_RUNS`, `NEWS_CACHE_TTL_MS`, `NEWS_DAILY_LIMIT`, `FORECAST_CACHE_TTL_MS`) are validated on startup, and `/api/signals/*` is rate-limited to 10/min while `/api/forecast/*` is rate-limited to 20/min
-**Plans**: TBD
+  5. Backend builds and all v1.0 + v1.1 behavior remains intact — `src/routes/api.js` is explicitly deleted and split into per-resource files (health, quotes, reports, portfolios, watchlists, personas, forecast, signals) with an `index.js` mounter, Node engine is `^20.19 || >=22.12`, new env vars (`NEWSAPI_KEY`, `SIMULATION_RUNS` [max 2000], `NEWS_CACHE_TTL_MS`, `NEWS_DAILY_LIMIT`, `HISTORICAL_CACHE_TTL_MS`) are validated on startup, and `/api/signals/*` is rate-limited to 10/min while `/api/forecast/*` is rate-limited to 20/min
+**Plans**: 3 plans
+  - [ ] 07-01-PLAN.md — Infrastructure: Node engine bump, route split, env vars, rate limiters (INF-01..04) [wave 1]
+  - [ ] 07-02-PLAN.md — Forecast service: Monte Carlo + historical cache + endpoints (FCST-01..06) [wave 2]
+  - [ ] 07-03-PLAN.md — News + Signals service: NewsAPI fetcher + keyword sentiment + endpoints (SIG-01..04, SIG-07) [wave 3]
+
+**Wave sequencing note (revision iteration 1, B-6):** 07-03 moved from wave 2 → wave 3 with `depends_on: [07-01, 07-02]`. Rationale: 07-02 and 07-03 both edit `src/routes/index.js` (to mount `forecast` and `signals` sub-routers respectively). Running them concurrently would produce a merge race. Wave 3 sequencing ensures 07-03 sees 07-02's forecast mount in the file before adding the signals mount.
 
 **Pitfalls owned** (from research/PITFALLS.md):
 - P-NW-1 (NewsAPI 100/day quota) — server-side cache + daily budget counter
-- P-MC-2 (fat tails) — bootstrap sampling from historical SPY returns, not Gaussian
+- P-MC-2 (fat tails) — bootstrap sampling from historical SPY returns, not Gaussian (W-9 explicit assertion with deterministic seed)
 - P-MC-1 (seeded tests) — optional `seed` param for deterministic CI
 - P-MC-3 (ignoring correlation) — bootstrap joint-day sampling preserves empirical correlation
-- P-MC-4 (Yahoo rate limits) — 24-hour historical cache persisted to `data/historical-cache.json`
+- P-MC-4 (Yahoo rate limits) — 24-hour historical cache persisted to `data/historical-cache.json` (gated by `HISTORICAL_CACHE_TTL_MS`, renamed from `FORECAST_CACHE_TTL_MS` for clarity)
 - P-NW-2 (ticker ambiguity) — company-name+ticker OR queries
 - P-NW-3 (stale cache) — `fetchedAt`/`ttlSeconds`/`stale` envelope fields
 - P-NW-6 (missing key) — startup log warning + fail-soft service response
@@ -69,7 +74,7 @@ See `.planning/milestones/v1.1-ROADMAP.md` for full details.
 **Success Criteria** (what must be TRUE):
   1. A user can complete a 7-question wizard (age, capital, horizon, downturn reaction, goal, investor type, experience), preview the derived persona, and commit it via the v1.1 `POST /api/personas` endpoint — wizard answers persist to localStorage (versioned key) across refresh and branch conditionally on age (<30 adds long-term goal question; >60 hides aggressive option)
   2. The dashboard renders a persistent hero (persona selector + stress KPI + allocation donut) with tabs for Forecast, News/Signals, Portfolio, Settings — all five v1.x views (Summary, Analysis, Action, Deploy, Insights) render as React components with behavior identical to the legacy SPA, and persona switching hot-reloads without a full page refresh
-  3. The Forecast tab renders the Phase 7 forecast API as a Recharts AreaChart with layered P10/P50/P90 bands, horizon selector (1/5/10/20y), interactive tooltips, and a "past performance does not guarantee future results" disclaimer
+  3. The Forecast tab renders the Phase 7 forecast API as a Recharts AreaChart with layered P10/P50/P90 bands, horizon selector (1/5/10/20y), interactive tooltips, and a "past performance does not guarantee future results" disclaimer (frontend multiplies normalized bands × persona.capital for display — see B-4 in Phase 7 context)
   4. The Signals panel shows per-ticker cards (bullish/neutral/bearish + confidence + rationale) with a detail page per ticker showing top 3–5 headlines and sentiment breakdown; a persistent "Not investment advice" banner is always visible on signal-adjacent views
   5. Production serves `frontend/dist/` via Express with `no-cache, must-revalidate` on `index.html` and `max-age=31536000, immutable` on `/assets/*`; `GET /api/version` returns the build hash and the frontend shows a "new version available — refresh" banner on mismatch; dev mode runs Express :5000 + Vite :5173 with `server.proxy['/api']`; no `VITE_`-prefixed secrets exist in any shipped bundle (CI grep enforces)
 **Plans**: TBD
@@ -105,5 +110,7 @@ Phases execute in numeric order: 7 → 8
 | 4. Test Coverage | v1.0 | 3/3 | Complete | 2026-04-17 |
 | 5. Schema + Store + Report Integration | v1.1 | 2/2 | Complete | 2026-04-18 |
 | 6. Routes + Preset Protection | v1.1 | 2/2 | Complete | 2026-04-18 |
-| 7. Backend — Forecast, Signals, Infrastructure | v2.0 | 0/TBD | Not started | - |
+| 7. Backend — Forecast, Signals, Infrastructure | v2.0 | 0/3 | Not started | - |
 | 8. Frontend — React+Vite, Wizard, Dashboard, Integration | v2.0 | 0/TBD | Not started | - |
+</content>
+</invoke>
