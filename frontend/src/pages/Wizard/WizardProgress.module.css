@@ -1,0 +1,29 @@
+.wrapper {
+  margin-bottom: var(--space-6);
+}
+
+.caption {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin: 0 0 var(--space-2) 0;
+}
+
+.bar {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    transition: width 200ms ease;
+  }
+}

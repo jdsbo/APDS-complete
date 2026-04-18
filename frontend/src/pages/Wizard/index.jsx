@@ -1,21 +1,9 @@
-/*
- * Placeholder — Plan 08-02 replaces this with the 7-question wizard flow.
- */
+import { WizardContainer } from './WizardContainer.jsx';
 
+/*
+ * WizardPage — entry mounted by router.jsx at /wizard.
+ * Plan 08-02 replaced the placeholder with the WizardContainer orchestrator.
+ */
 export function WizardPage() {
-  return (
-    <main
-      style={{
-        padding: 'var(--space-10) var(--space-6)',
-        maxWidth: '640px',
-        margin: '0 auto',
-      }}
-    >
-      <h1>Investment Strategy Wizard</h1>
-      <p style={{ color: 'var(--text-muted)' }}>
-        Coming soon. This page will host the 7-question wizard flow (Plan 08-02).
-      </p>
-      <a href="/dashboard">Back to dashboard</a>
-    </main>
-  );
+  return <WizardContainer />;
 }

@@ -1,0 +1,182 @@
+/*
+ * Shared layout styles for every wizard step.
+ * Step components import this and compose with RadioGroup.module.css or
+ * inline styles for non-radio steps (StepGoal uses a native <select>).
+ */
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.heading {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin: 0 0 var(--space-3) 0;
+}
+
+.description {
+  color: var(--text-muted);
+  margin: 0 0 var(--space-5) 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.buttonRow {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  margin-top: var(--space-5);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.customInput {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.customInput label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.customInput input {
+  padding: var(--space-3);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 16px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+.customInput input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--focus-outline-offset);
+  border-color: var(--accent);
+}
+
+.inlineError {
+  color: var(--destructive);
+  font-size: 14px;
+  margin: 0;
+}
+
+.fieldLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  display: block;
+  margin-bottom: var(--space-2);
+}
+
+.select {
+  padding: var(--space-3);
+  font-size: 16px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--font-sans);
+  width: 100%;
+}
+
+.select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--focus-outline-offset);
+  border-color: var(--accent);
+}
+
+.textInput {
+  padding: var(--space-3);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 16px;
+  font-family: var(--font-sans);
+  width: 100%;
+}
+
+.textInput:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--focus-outline-offset);
+  border-color: var(--accent);
+}
+
+.previewPanel {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: var(--space-5);
+}
+
+.previewPanel p {
+  margin: var(--space-2) 0;
+  color: var(--text-primary);
+  font-size: 16px;
+}
+
+.rationaleToggle {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: var(--space-2) 0;
+  font-family: var(--font-sans);
+}
+
+.rationaleToggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--focus-outline-offset);
+}
+
+.rationalePanel {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: var(--space-4);
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.rationalePanel p {
+  margin: var(--space-2) 0;
+}
+
+.successCard {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5) 0;
+}
+
+.successCard h2 {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.successCard p {
+  color: var(--text-muted);
+  font-size: 16px;
+  margin: 0;
+}

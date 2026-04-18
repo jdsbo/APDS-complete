@@ -1,0 +1,77 @@
+.fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.legend {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+  margin-bottom: var(--space-3);
+  padding: 0;
+}
+
+.description {
+  color: var(--text-muted);
+  margin: 0 0 var(--space-5) 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.optionWrapper {
+  position: relative;
+}
+
+.input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.label {
+  display: block;
+  padding: var(--space-4);
+  background: var(--bg-secondary);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  color: var(--text-primary);
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .label {
+    transition: border-color 150ms ease, background 150ms ease;
+  }
+}
+
+.label:hover {
+  border-color: var(--border-strong);
+}
+
+.input:focus-visible + .label {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--focus-outline-offset);
+}
+
+.selected {
+  border-color: var(--accent);
+  background: var(--bg-tertiary);
+}
+
+.error {
+  color: var(--destructive);
+  margin-top: var(--space-3);
+  font-size: 14px;
+}
