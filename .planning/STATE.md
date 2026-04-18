@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Custom Personas
-status: verifying
-stopped_at: Completed 05-02-PLAN.md — resolver + buildReport override done; Phase 5 ready for verification
-last_updated: "2026-04-18T14:17:59.342Z"
+status: executing
+stopped_at: Completed 06-01-PLAN.md — persona CRUD routes + preset 403 guard shipped; Plan 06-02 defense-report wiring next
+last_updated: "2026-04-18T14:43:39.804Z"
 last_activity: 2026-04-18
 progress:
   total_phases: 2
   completed_phases: 1
-  total_plans: 2
-  completed_plans: 2
+  total_plans: 4
+  completed_plans: 3
   percent: 0
 ---
 
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-14)
 
 **Core value:** Real-time portfolio stress scoring from live market data — investors must see an accurate, up-to-date stress assessment with actionable signals at any moment.
-**Current focus:** Phase 05 — Schema + Store + Report Integration
+**Current focus:** Phase 06 — Routes + Preset Protection
 
 ## Current Position
 
-Phase: 6
-Plan: Not started
-Status: Phase complete — ready for verification
+Phase: 06 (Routes + Preset Protection) — EXECUTING
+Plan: 2 of 2
+Status: Ready to execute
 Last activity: 2026-04-18
 
 Progress: [░░░░░░░░░░] 0%
@@ -57,6 +57,7 @@ Progress: [░░░░░░░░░░] 0%
 *Updated after each plan completion*
 | Phase 05-schema-store-report-integration P01 | 4min | 2 tasks | 5 files |
 | Phase 05-schema-store-report-integration P02 | 3min | 2 tasks | 5 files |
+| Phase 06-routes-preset-protection P01 | 6min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -111,6 +112,11 @@ Recent decisions affecting current work:
 - [Phase 05-schema-store-report-integration]: buildReport gains optional overridePersona arg instead of importing resolvePersona — buildReport stays ignorant of dual sources (Pitfall 2), route layer owns persona resolution
 - [Phase 05-schema-store-report-integration]: resolvePersona throws NotFoundError for unknown IDs — no silent fallback to PERSONAS.retail (Pitfall 6 fixed), surfaces as 404 via errorHandler in Phase 6
 - [Phase 05-schema-store-report-integration]: Holdings line in reportBuilder.js intentionally unchanged — falls back to PRESET_HOLDINGS.retail for custom personaIds per CONTEXT.md D-06 (custom holdings deferred to v2 per PROJECT.md Out of Scope)
+- [Phase 06-routes-preset-protection]: ForbiddenError added to AppError hierarchy — (403, PRESET_IMMUTABLE) auto-flows through existing errorHandler middleware (isOperational:true), no handler changes required
+- [Phase 06-routes-preset-protection]: Preset guard placed as FIRST statement inside PUT/DELETE try blocks — runs BEFORE parseOrThrow and BEFORE any personaStore call, proving 'no file I/O' for preset IDs
+- [Phase 06-routes-preset-protection]: GET /api/personas/:id delegates to resolvePersona (not getPersona directly) — single source of truth for preset+custom lookup with automatic NotFoundError for unknown IDs
+- [Phase 06-routes-preset-protection]: DELETE returns 204 via res.status(204).end() — empty body per HTTP spec; Playwright test asserts text === '' to catch future body-leak regressions
+- [Phase 06-routes-preset-protection]: E2E test isolation: runId = Date.now() suffix + safeDelete helper + test.afterAll cleanup — survives case-insensitive name uniqueness enforced at store layer
 
 ### Pending Todos
 
@@ -123,6 +129,6 @@ None currently.
 
 ## Session Continuity
 
-Last session: 2026-04-18T14:08:02.245Z
-Stopped at: Completed 05-02-PLAN.md — resolver + buildReport override done; Phase 5 ready for verification
+Last session: 2026-04-18T14:43:28.071Z
+Stopped at: Completed 06-01-PLAN.md — persona CRUD routes + preset 403 guard shipped; Plan 06-02 defense-report wiring next
 Resume file: None

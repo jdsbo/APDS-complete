@@ -10,15 +10,15 @@ Requirements for Custom Personas milestone.
 ### Persona Management
 
 - [x] **PERS-01**: User can create a custom persona with name, capital, investorType, riskTolerance, and description
-- [ ] **PERS-02**: User can list all personas (presets + custom) via a single endpoint
-- [ ] **PERS-03**: User can update a custom persona's fields
-- [ ] **PERS-04**: User can delete a custom persona
+- [x] **PERS-02**: User can list all personas (presets + custom) via a single endpoint
+- [x] **PERS-03**: User can update a custom persona's fields
+- [x] **PERS-04**: User can delete a custom persona
 - [x] **PERS-05**: Custom persona IDs are prefixed with `cp_` to prevent preset collision
 
 ### Preset Protection
 
-- [ ] **PRES-01**: Editing a preset persona (retail, jpm, blackrock) returns 403 Forbidden
-- [ ] **PRES-02**: Deleting a preset persona returns 403 Forbidden
+- [x] **PRES-01**: Editing a preset persona (retail, jpm, blackrock) returns 403 Forbidden
+- [x] **PRES-02**: Deleting a preset persona returns 403 Forbidden
 
 ### Report Integration
 
@@ -49,12 +49,12 @@ All 23 requirements delivered across 4 phases (Error Handling, Security, Logging
 | Requirement | Phase | Status |
 |-------------|-------|--------|
 | PERS-01 | Phase 5 | Complete |
-| PERS-02 | Phase 6 | Pending |
-| PERS-03 | Phase 6 | Pending |
-| PERS-04 | Phase 6 | Pending |
+| PERS-02 | Phase 6 | Complete |
+| PERS-03 | Phase 6 | Complete |
+| PERS-04 | Phase 6 | Complete |
 | PERS-05 | Phase 5 | Complete |
-| PRES-01 | Phase 6 | Pending |
-| PRES-02 | Phase 6 | Pending |
+| PRES-01 | Phase 6 | Complete |
+| PRES-02 | Phase 6 | Complete |
 | RPT-01 | Phase 5 | Complete |
 | RPT-02 | Phase 5 | Complete |
 | PVAL-01 | Phase 5 | Complete |
