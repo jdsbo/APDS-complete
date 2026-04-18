@@ -82,7 +82,10 @@ Plans:
   3. DELETE /api/personas/cp_abc123 removes the persona from data/personas.json and returns 204
   4. PUT /api/personas/retail returns 403 with a PRESET_IMMUTABLE error code — no file I/O occurs
   5. DELETE /api/personas/blackrock returns 403 with a PRESET_IMMUTABLE error code — no file I/O occurs
-**Plans**: TBD
+**Plans**: 2 plans
+Plans:
+- [ ] 06-01-PLAN.md — ForbiddenError class + five persona CRUD routes (GET list, GET by id, POST, PUT, DELETE) with preset-immutability 403 guards and Playwright E2E suite
+- [ ] 06-02-PLAN.md — Wire /defense-report through resolvePersona, remove silent retail fallback (Pitfall 6), add custom-persona E2E report test
 
 ## Progress
 
@@ -97,4 +100,4 @@ v1.1: 5 → 6
 | 3. Validation + Observability | 3/3 | Complete | 2026-04-17 |
 | 4. Test Coverage | 3/3 | Complete | 2026-04-17 |
 | 5. Schema + Store + Report Integration | 0/2 | Not started | - |
-| 6. Routes + Preset Protection | 0/? | Not started | - |
+| 6. Routes + Preset Protection | 0/2 | Not started | - |
