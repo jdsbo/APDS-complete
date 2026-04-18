@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: custom-personas
-status: defining_requirements
-stopped_at: Milestone v1.1 started
-last_updated: "2026-04-17T19:54:47.429Z"
-last_activity: 2026-04-17
+status: roadmap_created
+stopped_at: Roadmap created for v1.1 — ready to plan Phase 5
+last_updated: "2026-04-14T00:00:00.000Z"
+last_activity: 2026-04-14
 progress:
-  total_phases: 4
-  completed_phases: 4
-  total_plans: 11
-  completed_plans: 11
+  total_phases: 2
+  completed_phases: 0
+  total_plans: 0
+  completed_plans: 0
   percent: 0
 ---
 
@@ -21,49 +21,40 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-14)
 
 **Core value:** Real-time portfolio stress scoring from live market data — investors must see an accurate, up-to-date stress assessment with actionable signals at any moment.
-**Current focus:** Milestone v1.1 — Custom Personas
+**Current focus:** Milestone v1.1 — Custom Personas (Phase 5 next)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 5 (not started)
 Plan: —
-Status: Defining requirements
-Last activity: 2026-04-18 — Milestone v1.1 started
-Last activity: 2026-04-17
+Status: Roadmap created, ready to plan
+Last activity: 2026-04-14 — v1.1 roadmap written (2 phases, 11 requirements mapped)
 
 Progress: [░░░░░░░░░░] 0%
 
 ## Performance Metrics
 
-**Velocity:**
+**Velocity (v1.0 reference):**
 
-- Total plans completed: 0
-- Average duration: —
-- Total execution time: —
+- Total plans completed: 11
+- Average duration: ~90s/plan
+- Total execution time: ~16 min
 
-**By Phase:**
+**v1.0 By Phase:**
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01-foundation-security | 3 | ~5 min | ~100s |
+| 02-logging-data-integrity | 2 | ~5 min | ~150s |
+| 03-validation-observability | 3 | ~3 min | ~60s |
+| 04-test-coverage | 3 | ~5 min | ~100s |
 
-**Recent Trend:**
+**v1.1 Current Trend:**
 
 - Last 5 plans: —
 - Trend: —
 
 *Updated after each plan completion*
-| Phase 01-foundation-security P01 | 80s | 2 tasks | 3 files |
-| Phase 01-foundation-security P02 | 2 | 2 tasks | 7 files |
-| Phase 01-foundation-security P03 | 112s | 2 tasks | 3 files |
-| Phase 02-logging-data-integrity P01 | 79 | 2 tasks | 5 files |
-| Phase 02-logging-data-integrity P02 | 4min | 2 tasks | 3 files |
-| Phase 03-validation-observability P03 | 1min | 2 tasks | 2 files |
-| Phase 03-validation-observability P01 | 91s | 2 tasks | 6 files |
-| Phase 03-validation-observability P02 | 1min | 1 tasks | 1 files |
-| Phase 04-test-coverage P01 | 1min | 1 tasks | 1 files |
-| Phase 04-test-coverage P02 | 57s | 2 tasks | 2 files |
-| Phase 04-test-coverage P03 | 2min | 2 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -72,7 +63,7 @@ Progress: [░░░░░░░░░░] 0%
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
-- Roadmap: 4 coarse phases chosen over 7 fine-grained phases per granularity config
+- Roadmap: 4 coarse phases chosen over 7 fine-grained phases per granularity config (v1.0)
 - Research: Helmet CSP must be manually inspected against public/ assets before enabling — cannot be auto-configured
 - Research: Rate limit windows must be sized against dashboard polling frequency before finalizing
 - [Phase 01-foundation-security]: Four error classes exactly (AppError, NotFoundError, ValidationError, UpstreamError) with UPPER_SNAKE_CASE codes
@@ -104,18 +95,24 @@ Recent decisions affecting current work:
 - [Phase 04-test-coverage]: test:unit references only schemas.test.mjs — stress.test.mjs and portfolioStore.test.mjs do not exist yet
 - [Phase 04-test-coverage]: Rate Limit 429 test placed last in security.spec.mjs to prevent 60s window exhaustion from polluting other /api/quotes tests
 - [Phase 04-test-coverage]: reuseExistingServer: true in playwright webServer block allows tests against already-running dev server without port conflicts
+- [v1.1 Roadmap]: 2 coarse phases chosen (within 3-phase ceiling) — schema+store+report as one layer, routes+protection as the second
+- [v1.1 Roadmap]: resolvePersona(id) extracted before buildReport modification — prevents dual-source resolution inside the wrong layer (research Pitfall 2)
+- [v1.1 Roadmap]: cp_ prefix enforced at store layer, not route layer — prevents ID collision regardless of which route creates a persona (research Pitfall 1)
+- [v1.1 Roadmap]: deployConfig auto-derived from riskTolerance at creation time — never stored as partial, prevents NaN% in Deploy view (research Pitfall 3)
+- [v1.1 Roadmap]: Presets never seeded into personas.json — two sources stay permanently separate (research Pitfall 4)
+- [v1.1 Roadmap]: 403 PRESET_IMMUTABLE on write to preset IDs, not 404 — explicit rejection before any file I/O
 
 ### Pending Todos
 
-None yet.
+- Validate deployConfig template values (conservative/moderate/aggressive) sum correctly and match domain expectations during Phase 5 implementation
+- Verify frontend API shape requirement for combined preset+custom personas list before Phase 6 (GET /api/personas returns presets inline vs. separate endpoint)
 
 ### Blockers/Concerns
 
-- Phase 1 pre-step: Inspect public/assets/index-D8xg3hvy.js before writing Helmet CSP config — default CSP will break the pre-built SPA
-- Phase 4 pre-step: Verify page.route() intercept pattern against SPA's actual API call structure before writing E2E mocked test suite
+None currently.
 
 ## Session Continuity
 
-Last session: 2026-04-17T19:51:45.627Z
-Stopped at: Completed 04-test-coverage 04-03-PLAN.md
+Last session: 2026-04-14
+Stopped at: v1.1 roadmap created — Phase 5 ready to plan
 Resume file: None

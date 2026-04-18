@@ -48,23 +48,23 @@ All 23 requirements delivered across 4 phases (Error Handling, Security, Logging
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| PERS-01 | TBD | Pending |
-| PERS-02 | TBD | Pending |
-| PERS-03 | TBD | Pending |
-| PERS-04 | TBD | Pending |
-| PERS-05 | TBD | Pending |
-| PRES-01 | TBD | Pending |
-| PRES-02 | TBD | Pending |
-| RPT-01 | TBD | Pending |
-| RPT-02 | TBD | Pending |
-| PVAL-01 | TBD | Pending |
-| PVAL-02 | TBD | Pending |
+| PERS-01 | Phase 5 | Pending |
+| PERS-02 | Phase 6 | Pending |
+| PERS-03 | Phase 6 | Pending |
+| PERS-04 | Phase 6 | Pending |
+| PERS-05 | Phase 5 | Pending |
+| PRES-01 | Phase 6 | Pending |
+| PRES-02 | Phase 6 | Pending |
+| RPT-01 | Phase 5 | Pending |
+| RPT-02 | Phase 5 | Pending |
+| PVAL-01 | Phase 5 | Pending |
+| PVAL-02 | Phase 5 | Pending |
 
 **Coverage:**
 - v1.1 requirements: 11 total
-- Mapped to phases: 0
-- Unmapped: 11 (pending roadmap creation)
+- Mapped to phases: 11
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-04-18*
-*Last updated: 2026-04-18 after milestone v1.1 definition*
+*Last updated: 2026-04-14 after v1.1 roadmap creation*
