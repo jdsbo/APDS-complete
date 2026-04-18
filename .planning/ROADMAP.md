@@ -52,7 +52,7 @@ See `.planning/milestones/v1.1-ROADMAP.md` for full details.
 **Plans**: 3 plans
   - [x] 07-01-PLAN.md — Infrastructure: Node engine bump, route split, env vars, rate limiters (INF-01..04) [wave 1]
   - [x] 07-02-PLAN.md — Forecast service: Monte Carlo + historical cache + endpoints (FCST-01..06) [wave 2]
-  - [ ] 07-03-PLAN.md — News + Signals service: NewsAPI fetcher + keyword sentiment + endpoints (SIG-01..04, SIG-07) [wave 3]
+  - [x] 07-03-PLAN.md — News + Signals service: NewsAPI fetcher + keyword sentiment + endpoints (SIG-01..04, SIG-07) [wave 3]
 
 **Wave sequencing note (revision iteration 1, B-6):** 07-03 moved from wave 2 → wave 3 with `depends_on: [07-01, 07-02]`. Rationale: 07-02 and 07-03 both edit `src/routes/index.js` (to mount `forecast` and `signals` sub-routers respectively). Running them concurrently would produce a merge race. Wave 3 sequencing ensures 07-03 sees 07-02's forecast mount in the file before adding the signals mount.
 

@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.0
 milestone_name: Smart Advisor
-status: executing
-stopped_at: Completed 07-02-PLAN.md (forecast service + /api/forecast/* endpoints). Ready for 07-03 (signals).
-last_updated: "2026-04-18T21:01:13.586Z"
+status: verifying
+stopped_at: Completed 07-03-PLAN.md (signals service + /api/signals/* endpoints). Phase 07 complete, ready for verification + Phase 08 frontend.
+last_updated: "2026-04-18T21:20:08.367Z"
 last_activity: 2026-04-18
 progress:
   total_phases: 2
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 3
-  completed_plans: 2
+  completed_plans: 3
   percent: 67
 ---
 
@@ -25,12 +25,12 @@ See: .planning/PROJECT.md (updated 2026-04-18)
 
 ## Current Position
 
-Phase: 07 (Backend — Forecast, Signals, Infrastructure) — EXECUTING
-Plan: 3 of 3
-Status: Ready to execute
+Phase: 07 (Backend — Forecast, Signals, Infrastructure) — COMPLETE
+Plan: 3 of 3 — all plans complete
+Status: Phase complete — ready for verification, then Phase 08 (frontend)
 Last activity: 2026-04-18
 
-Progress: [███████░░░] 67%
+Progress: [█████░░░░░] 50% (1 of 2 phases complete; Phase 07 fully delivered, Phase 08 next)
 
 ## Performance Metrics
 
@@ -42,13 +42,14 @@ Progress: [███████░░░] 67%
 
 **v2.0 Current Trend:**
 
-- Last 5 plans: 07-01 (5m 20s, 2 tasks, 14 files), 07-02 (12m, 3 tasks, 10 files)
-- Trend: forecast plan heavier due to TDD (6 RED/GREEN commits), yahoo-finance2 v3 API correction, strict acceptance greps
+- Last 5 plans: 07-01 (5m 20s, 2 tasks, 14 files), 07-02 (12m, 3 tasks, 10 files), 07-03 (12m 54s, 3 tasks, 10 files)
+- Trend: signal plan matched forecast plan in effort — 6 RED/GREEN TDD commits, one Rule-1 behavior-vs-snippet fix, one Rule-3 ESM cache-isolation discovery, one operational stale-server kill; no architectural deviations
 
 | Plan | Duration | Tasks | Files | Completed |
 |------|----------|-------|-------|-----------|
 | 07-01 | 5m 20s | 2 | 14 | 2026-04-18 |
 | 07-02 | 12m 0s | 3 | 10 | 2026-04-18 |
+| 07-03 | 12m 54s | 3 | 10 | 2026-04-18 |
 
 *Updated after each plan completion*
 
@@ -73,6 +74,14 @@ Progress: [███████░░░] 67%
 - yahoo-finance2 v3 API: must use `new YahooFinance({suppressNotices: ['ripHistorical','yahooSurvey']})`; the v2 pattern of static methods on the default export throws at call-time. Documented inline to prevent regression (07-02)
 - Route registration order: /persona/:id must be registered BEFORE /:id inside the forecast sub-router so Express doesn't dispatch 'persona' as a portfolioId (07-02)
 - .gitignore introduced in 07-02 covering data/, node_modules/, test-results/, playwright-report/ — historical-cache.json would otherwise churn git diffs on every forecast call
+- Native fetch (no newsapi npm package) for NewsAPI.org integration — aligns with marketData.js pattern of calling vendor libs directly (07-03)
+- Fail-soft universal for operational failures — missing NEWSAPI_KEY / quota exhaustion / upstream error all return 200 with {available:false, reason} envelope, never 5xx (07-03)
+- Sequential getSignalsForAllTickers (not Promise.all) to avoid racing the daily budget counter — parallel fetches could exceed the 95/100 NewsAPI ceiling in one 8-ticker batch (07-03)
+- DISCLAIMER lives in signalService.js (not constants.js) — tightly coupled to the signal contract it disclaims; exported for route-layer composition (07-03)
+- ESM dynamic-import query-strings produce fresh module instances but inner static imports DO NOT carry the query — tests must explicitly reset shared state on the canonical module (documented in freshSignalService pattern, 07-03)
+- COMPANY_NAMES map in constants.js for ticker→name disambiguation — eliminates ambiguity in NewsAPI queries (07-03)
+- W-6 NODE_ENV-gated test helpers (__testSetBudget / __testResetCache) throw in production to prevent state corruption; four dedicated tests verify both allowed + blocked paths (07-03)
+- W-7 single-word-token-only keyword lists with invariant test — multi-word phrases cannot survive a code review because `\b`-bound regex would silently not match them (07-03)
 
 ### Carried forward from v1.1
 
@@ -87,10 +96,11 @@ None captured via /gsd:add-todo.
 
 ### Blockers/Concerns
 
-- None currently — Phase 7 ready to plan
+- None currently — Phase 7 complete, ready for verification then Phase 8 frontend
+- Pre-existing 8 E2E failures unchanged from Phase 6 (rate-limit header format + Phase-4 400→422 contract drift) — documented in .planning/milestones/v1.1-phases/06-routes-preset-protection/deferred-items.md
 
 ## Session Continuity
 
-Last session: 2026-04-18T21:01:13.586Z
-Stopped at: Completed 07-02-PLAN.md (forecast service + /api/forecast/* endpoints). Ready for 07-03 (signals).
+Last session: 2026-04-18T21:20:08.364Z
+Stopped at: Completed 07-03-PLAN.md (signals service + /api/signals/* endpoints). Phase 07 complete, ready for verification + Phase 08 frontend.
 Resume file: None

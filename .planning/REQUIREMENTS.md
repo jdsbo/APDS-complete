@@ -27,13 +27,13 @@ Requirements for the v2.0 Smart Advisor milestone — wizard-guided persona crea
 
 ### News-Driven Signals
 
-- [ ] **SIG-01**: GET `/api/signals` returns per-ticker `{signal: 'bullish'|'neutral'|'bearish', confidence, rationale, articles, disclaimer}` for all TRACKED_SYMBOLS
-- [ ] **SIG-02**: GET `/api/signals/:ticker` returns detailed signal with top 3–5 headlines (source, title, timestamp, URL, snippet)
-- [ ] **SIG-03**: Signal calculation uses signal-as-frequency (positive vs negative article counts over time window) — keyword-based, no ML model
-- [ ] **SIG-04**: News is cached server-side with 30-min TTL per ticker; daily budget counter enforces 95/100 NewsAPI ceiling (fail-soft with `{signal: 'unavailable', reason: 'quota_exhausted'}`)
+- [x] **SIG-01**: GET `/api/signals` returns per-ticker `{signal: 'bullish'|'neutral'|'bearish', confidence, rationale, articles, disclaimer}` for all TRACKED_SYMBOLS
+- [x] **SIG-02**: GET `/api/signals/:ticker` returns detailed signal with top 3–5 headlines (source, title, timestamp, URL, snippet)
+- [x] **SIG-03**: Signal calculation uses signal-as-frequency (positive vs negative article counts over time window) — keyword-based, no ML model
+- [x] **SIG-04**: News is cached server-side with 30-min TTL per ticker; daily budget counter enforces 95/100 NewsAPI ceiling (fail-soft with `{signal: 'unavailable', reason: 'quota_exhausted'}`)
 - [ ] **SIG-05**: Every signal response includes a `disclaimer` field with non-advisory wording; frontend shows a persistent "Not investment advice" banner
 - [ ] **SIG-06**: Signal UI includes a detail page per ticker with full article list and sentiment breakdown
-- [ ] **SIG-07**: NewsAPI service is robust to missing `NEWSAPI_KEY` — returns `{signal: 'unavailable', reason: 'api_key_missing'}` rather than crashing
+- [x] **SIG-07**: NewsAPI service is robust to missing `NEWSAPI_KEY` — returns `{signal: 'unavailable', reason: 'api_key_missing'}` rather than crashing
 
 ### New Frontend (React + Vite)
 
@@ -103,13 +103,13 @@ See `.planning/milestones/v1.0-*` and `.planning/milestones/v1.1-*` for archived
 | FCST-05 | Phase 7 | Complete |
 | FCST-06 | Phase 7 | Complete |
 | FCST-07 | Phase 8 | Pending |
-| SIG-01 | Phase 7 | Pending |
-| SIG-02 | Phase 7 | Pending |
-| SIG-03 | Phase 7 | Pending |
-| SIG-04 | Phase 7 | Pending |
+| SIG-01 | Phase 7 | Complete |
+| SIG-02 | Phase 7 | Complete |
+| SIG-03 | Phase 7 | Complete |
+| SIG-04 | Phase 7 | Complete |
 | SIG-05 | Phase 8 | Pending |
 | SIG-06 | Phase 8 | Pending |
-| SIG-07 | Phase 7 | Pending |
+| SIG-07 | Phase 7 | Complete |
 | UI-01 | Phase 8 | Pending |
 | UI-02 | Phase 8 | Pending |
 | UI-03 | Phase 8 | Pending |
