@@ -1,0 +1,39 @@
+.hero {
+  display: grid;
+  grid-template-columns: 25% 50% 25%;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  min-height: 140px;
+  align-items: center;
+}
+
+.left {
+  display: flex;
+  align-items: center;
+}
+
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+@media (max-width: 1023px) {
+  .hero {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      'left  left'
+      'center right';
+  }
+  .left { grid-area: left; }
+  .center { grid-area: center; justify-content: flex-start; }
+  .right { grid-area: right; }
+}
