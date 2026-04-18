@@ -1,0 +1,60 @@
+/*
+ * VersionBanner styles per UI-SPEC:
+ * - Fixed bottom-right
+ * - --bg-tertiary background, 2px --accent border, 12px radius
+ * - Max 320px wide
+ * - Slide-in from right 300ms (respects prefers-reduced-motion)
+ */
+
+.banner {
+  position: fixed;
+  bottom: var(--space-5);
+  right: var(--space-5);
+  max-width: 320px;
+  padding: var(--space-4);
+  background: var(--bg-tertiary);
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  color: var(--text-primary);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  z-index: 1000;
+  animation: slide-in 300ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner {
+    animation: none;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.message {
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0 0 var(--space-3) 0;
+}
+
+.refreshButton {
+  width: 100%;
+  padding: var(--space-3) var(--space-5);
+  background: var(--accent);
+  color: #fff;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  border: none;
+}
+
+.refreshButton:hover {
+  background: var(--accent-hover);
+}

@@ -1,0 +1,80 @@
+/*
+ * Phase 8 design tokens — VERBATIM copy of UI-SPEC.md authoritative values.
+ * Do NOT invent values, do NOT modify. Updates to UI-SPEC re-flow into this file.
+ */
+
+:root {
+  /* Spacing scale (4px base) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-8: 48px;
+  --space-10: 64px;
+
+  /* Focus outline offset (separate from spacing scale per UI-SPEC) */
+  --focus-outline-offset: 2px;
+
+  /* Typography — system fonts only (zero external load for LCP budget) */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+
+  /* Asset-class palette (theme-independent — same in dark and light) */
+  --asset-equity: #4C8BF5;
+  --asset-bond: #3EC78A;
+  --asset-gold: #E8C246;
+  --asset-cash: #8A94AD;
+  --asset-intl: #B388FF;
+}
+
+/* Dark theme (default) */
+:root[data-theme="dark"] {
+  --bg-primary: #0B1220;
+  --bg-secondary: #121B2E;
+  --bg-tertiary: #1A2540;
+  --text-primary: #E6EBF5;
+  --text-muted: #8A94AD;
+  --border: #223049;
+  --border-strong: #2F4066;
+  --accent: #4C8BF5;
+  --accent-hover: #6AA0F8;
+  --destructive: #E05757;
+
+  /* Stress regime colors */
+  --stress-calm: #3EC78A;
+  --stress-elevated: #E8C246;
+  --stress-high: #ED8936;
+  --stress-extreme: #E05757;
+
+  /* Signal semantic colors */
+  --signal-bullish: #3EC78A;
+  --signal-neutral: #8A94AD;
+  --signal-bearish: #E05757;
+}
+
+/* Light theme */
+:root[data-theme="light"] {
+  --bg-primary: #F7F9FC;
+  --bg-secondary: #FFFFFF;
+  --bg-tertiary: #EEF2F9;
+  --text-primary: #0F1A2E;
+  --text-muted: #5A6784;
+  --border: #D6DEEB;
+  --border-strong: #B8C4D8;
+  --accent: #2A6FE0;
+  --accent-hover: #1E5AC2;
+  --destructive: #C63838;
+
+  /* Stress regime colors (light theme variants) */
+  --stress-calm: #1A9E66;
+  --stress-elevated: #C59B1E;
+  --stress-high: #D16A15;
+  --stress-extreme: #C63838;
+
+  /* Signal semantic colors (light theme variants) */
+  --signal-bullish: #1A9E66;
+  --signal-neutral: #5A6784;
+  --signal-bearish: #C63838;
+}

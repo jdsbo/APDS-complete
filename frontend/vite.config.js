@@ -24,9 +24,14 @@ export default defineConfig({
     manifest: true,
     rollupOptions: {
       output: {
-        manualChunks: {
-          // P-FE-4: lazy chunk for recharts so it does not block initial bundle
-          recharts: ['recharts'],
+        // P-FE-4: lazy chunk for recharts so it does not block initial bundle.
+        // Vite 8 / Rolldown requires manualChunks to be a function (the object
+        // syntax supported in Vite 5/6 was removed). Returns the chunk name or
+        // undefined to fall through to default chunking.
+        manualChunks: (id) => {
+          if (id.includes('node_modules/recharts')) return 'recharts';
+          if (id.includes('node_modules/d3')) return 'recharts'; // recharts d3 deps
+          return undefined;
         },
       },
     },
