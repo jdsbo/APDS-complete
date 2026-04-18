@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A live financial portfolio stress monitoring dashboard that fetches real market data (SPY, QQQ, VIX, HYG, GLD) and computes stress scores to help investors assess portfolio risk. Serves three investor personas (Retail $1M, JPM Wealth $850M, BlackRock Institutional $2.4B) with actionable defense reports across five views: Summary, Analysis, Action, Deploy, and Insights.
+A live financial portfolio stress monitoring dashboard that fetches real market data (SPY, QQQ, VIX, HYG, GLD) and computes stress scores to help investors assess portfolio risk. Supports three preset investor personas (Retail $1M, JPM Wealth $850M, BlackRock Institutional $2.4B) plus user-created custom personas, with actionable defense reports across five views: Summary, Analysis, Action, Deploy, and Insights.
 
 ## Core Value
 
@@ -15,7 +15,7 @@ Real-time portfolio stress scoring from live market data — investors must see 
 - ✓ Live market quote fetching via Yahoo Finance API (SPY, QQQ, VIX, HYG, GLD, TLT, IWM, SHY) — existing
 - ✓ In-memory quote caching with 60-second TTL and fallback prices — existing
 - ✓ Stress score computation (0-100 scalar from VIX, SPY, HYG, GLD signals) — existing
-- ✓ Three investor personas with capital, risk tolerance, and deployment config — existing
+- ✓ Three preset investor personas with capital, risk tolerance, and deployment config — existing
 - ✓ Defense report generation with stress regime, action tier, sentiment, signals — existing
 - ✓ Portfolio CRUD with JSON file persistence — existing
 - ✓ Watchlist CRUD with quote enrichment — existing
@@ -30,13 +30,17 @@ Real-time portfolio stress scoring from live market data — investors must see 
 - ✓ Zod input validation on all endpoints — v1.0 Phase 3
 - ✓ Component health check + graceful shutdown — v1.0 Phase 3
 - ✓ Unit, integration, and E2E test coverage — v1.0 Phase 4
+- ✓ Custom Persona CRUD (create, edit, delete with name, capital, risk tolerance) — v1.1
+- ✓ Defense Report generation for each custom persona — v1.1
+- ✓ Preset personas (Retail, JPM, BlackRock) remain fixed and uneditable (403 PRESET_IMMUTABLE) — v1.1
+- ✓ Custom persona JSON persistence in data/personas.json — v1.1
+- ✓ cp_ prefix enforcement preventing preset-ID collision — v1.1
+- ✓ Auto-derived deployConfig from riskTolerance (conservative/moderate/aggressive templates) — v1.1
+- ✓ Unified persona resolver (preset → custom → NotFoundError, no silent retail fallback) — v1.1
 
 ### Active
 
-- [ ] Custom Persona CRUD (create, edit, delete with name, capital, risk tolerance, deployment strategy)
-- [ ] Defense Report generation for each custom persona
-- [ ] Preset personas (Retail, JPM, BlackRock) remain fixed and uneditable
-- [ ] Custom persona JSON persistence (like portfolios)
+(None — ready for next milestone planning)
 
 ### Out of Scope
 
@@ -44,31 +48,38 @@ Real-time portfolio stress scoring from live market data — investors must see 
 - Database migration — JSON file persistence is sufficient for current scale
 - Frontend rebuild — existing SPA is pre-built and functional
 - Real-time WebSocket streaming — 60-second polling is adequate for stress monitoring
+- Custom holdings per custom persona — deferred to v2+ (requires stock lookup, weight validation, drawdown modeling)
+- Persona import/export (JSON/CSV) — no stated requirement
 
 ## Context
 
-- **Existing codebase:** Brownfield Node.js/Express project with layered architecture (routes → services → data access)
+- **Tech stack:** Node.js/Express with ES modules, Zod validation, pino logging, Playwright E2E
 - **Frontend:** Pre-built vanilla JS SPA served as static assets from `public/`
 - **Data source:** Yahoo Finance API via `yahoo-finance2` library
-- **Persistence:** JSON files in `data/` directory (portfolios.json, watchlists.json)
-- **Testing:** Playwright E2E tests exist in `tests/e2e.spec.mjs`
-- **v1.0 complete:** Security, logging, validation, testing all hardened
-- **Personas:** Currently hardcoded in constants.js — 3 preset personas with fixed config
+- **Persistence:** JSON files in `data/` directory (portfolios.json, watchlists.json, personas.json)
+- **Testing:** Unit tests via node:test, integration tests for file-backed stores, Playwright E2E for security/data contracts and persona CRUD
+- **Shipped:** v1.0 (production hardening) + v1.1 (custom personas)
+- **Known tech debt:** Pre-existing E2E test contract drift (rate-limit header format, Phase 4 tests asserting 400 instead of 422) — documented in `.planning/milestones/v1.1-phases/06-routes-preset-protection/deferred-items.md`
 
 ## Constraints
 
 - **Tech stack**: Node.js/Express with ES modules — existing architecture, no migration
 - **Data source**: Yahoo Finance API — external dependency, rate limits apply
 - **Frontend**: Pre-built SPA — backend changes only, no frontend modifications
-- **Persistence**: JSON file storage — no database introduction in this milestone
+- **Persistence**: JSON file storage — no database introduction planned
 
 ## Key Decisions
 
 | Decision | Rationale | Outcome |
 |----------|-----------|---------|
-| Keep JSON file persistence | Sufficient for single-user dashboard, avoids DB complexity | — Pending |
-| Backend-only improvements | Frontend is pre-built and functional, focus effort on API quality | — Pending |
-| Yahoo Finance as sole data source | Already integrated, adequate for portfolio monitoring | — Pending |
+| Keep JSON file persistence | Sufficient for single-user dashboard, avoids DB complexity | ✓ Good — worked across v1.0 and v1.1 |
+| Backend-only improvements | Frontend is pre-built and functional, focus effort on API quality | ✓ Good — shipped two milestones without frontend work |
+| Yahoo Finance as sole data source | Already integrated, adequate for portfolio monitoring | ✓ Good — fallback prices cover unreachable cases |
+| cp_ prefix on custom persona IDs | Prevents preset-ID collision (retail/jpm/blackrock) | ✓ Good — caught no false positives, zero collisions |
+| resolvePersona with no retail fallback | Unknown IDs should surface as 404, not silently return retail | ✓ Good — fixed Pitfall 6 from research |
+| DEPLOY_TEMPLATES auto-derived at create time | Users can't be expected to fill 9 allocation percentages | ✓ Good — presets remain consistent with templates |
+| Route-layer 403 PRESET_IMMUTABLE guard | Explicit rejection before any file I/O | ✓ Good — defense-in-depth with store-layer guard |
+| Coarse-grained phases (2 per milestone) | Batches related work to reduce overhead | ✓ Good — v1.1 shipped 11 requirements in 2 phases |
 
 ## Evolution
 
@@ -88,15 +99,13 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-## Current Milestone: v1.1 Custom Personas
+## Current State
 
-**Goal:** User kann eigene Investor-Personas erstellen, bearbeiten und löschen — jede mit eigenem Defense Report.
+**Shipped:** v1.0 (production hardening) + v1.1 (custom personas). Zero active requirements.
 
-**Target features:**
-- Custom Persona CRUD (Name, Kapital, Risikotoleranz, Deployment-Strategie)
-- Defense Report für jede Custom Persona
-- Presets (Retail, JPM, BlackRock) bleiben fix/unantastbar
-- Persistenz in JSON (wie Portfolios)
+**Next milestone:** TBD. Potential directions:
+- v1.2: E2E test contract cleanup (rate-limit headers, 422 migration), frontend persona selector wiring
+- v1.3+: Custom holdings, persona import/export, additional market data sources
 
 ---
-*Last updated: 2026-04-18 after milestone v1.1 start*
+*Last updated: 2026-04-18 after milestone v1.1 completion*
