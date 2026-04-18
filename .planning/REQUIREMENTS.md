@@ -22,8 +22,8 @@ Requirements for Custom Personas milestone.
 
 ### Report Integration
 
-- [ ] **RPT-01**: User can generate a defense report for any custom persona via GET /api/defense-report?persona=cp_...
-- [ ] **RPT-02**: Preset persona defense reports remain unchanged and unaffected
+- [x] **RPT-01**: User can generate a defense report for any custom persona via GET /api/defense-report?persona=cp_...
+- [x] **RPT-02**: Preset persona defense reports remain unchanged and unaffected
 
 ### Validation
 
@@ -55,8 +55,8 @@ All 23 requirements delivered across 4 phases (Error Handling, Security, Logging
 | PERS-05 | Phase 5 | Complete |
 | PRES-01 | Phase 6 | Pending |
 | PRES-02 | Phase 6 | Pending |
-| RPT-01 | Phase 5 | Pending |
-| RPT-02 | Phase 5 | Pending |
+| RPT-01 | Phase 5 | Complete |
+| RPT-02 | Phase 5 | Complete |
 | PVAL-01 | Phase 5 | Complete |
 | PVAL-02 | Phase 5 | Complete |
 

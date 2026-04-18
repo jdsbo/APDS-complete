@@ -70,7 +70,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 2 plans
 Plans:
 - [x] 05-01-PLAN.md — Persona Zod schema + JSON-backed store with DEPLOY_TEMPLATES, cp_ prefix, preset-collision guard, and unit tests
-- [ ] 05-02-PLAN.md — resolvePersona utility + buildReport overridePersona extension with resolver and report integration tests
+- [x] 05-02-PLAN.md — resolvePersona utility + buildReport overridePersona extension with resolver and report integration tests
 
 ### Phase 6: Routes + Preset Protection
 **Goal**: All persona CRUD operations are available via REST endpoints, and preset personas are immutable — any write attempt returns a clear 403 error

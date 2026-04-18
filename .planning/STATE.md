@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v1.1
 milestone_name: Custom Personas
-status: executing
-stopped_at: Completed 05-01-PLAN.md — persona schema + store ready for 05-02 resolver
-last_updated: "2026-04-18T14:01:20.620Z"
+status: verifying
+stopped_at: Completed 05-02-PLAN.md — resolver + buildReport override done; Phase 5 ready for verification
+last_updated: "2026-04-18T14:08:12.413Z"
 last_activity: 2026-04-18
 progress:
   total_phases: 2
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 2
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-04-14)
 
 Phase: 05 (Schema + Store + Report Integration) — EXECUTING
 Plan: 2 of 2
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-04-18
 
 Progress: [░░░░░░░░░░] 0%
@@ -56,6 +56,7 @@ Progress: [░░░░░░░░░░] 0%
 
 *Updated after each plan completion*
 | Phase 05-schema-store-report-integration P01 | 4min | 2 tasks | 5 files |
+| Phase 05-schema-store-report-integration P02 | 3min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -106,6 +107,10 @@ Recent decisions affecting current work:
 - [Phase 05-schema-store-report-integration]: personaStore.updatePersona explicitly returns constructed updatedPersona (not updatedList[idx]) — avoids Pitfall 8 stale-return pattern that portfolioStore.js still exhibits
 - [Phase 05-schema-store-report-integration]: capitalLabel auto-formatted server-side ($X.XB / $X.XM / $X,XXX) — consistent with preset persona labels, aligns frontend rendering
 - [Phase 05-schema-store-report-integration]: Name uniqueness enforced case-insensitively and trimmed at store layer — 'Unique One' and 'UNIQUE ONE' throw ValidationError (422)
+- [Phase 05-schema-store-report-integration]: resolvePersona uses Object.prototype.hasOwnProperty.call(PERSONAS, id) for preset check — avoids prototype-chain false positives (e.g. 'toString' would match via 'in' operator)
+- [Phase 05-schema-store-report-integration]: buildReport gains optional overridePersona arg instead of importing resolvePersona — buildReport stays ignorant of dual sources (Pitfall 2), route layer owns persona resolution
+- [Phase 05-schema-store-report-integration]: resolvePersona throws NotFoundError for unknown IDs — no silent fallback to PERSONAS.retail (Pitfall 6 fixed), surfaces as 404 via errorHandler in Phase 6
+- [Phase 05-schema-store-report-integration]: Holdings line in reportBuilder.js intentionally unchanged — falls back to PRESET_HOLDINGS.retail for custom personaIds per CONTEXT.md D-06 (custom holdings deferred to v2 per PROJECT.md Out of Scope)
 
 ### Pending Todos
 
@@ -118,6 +123,6 @@ None currently.
 
 ## Session Continuity
 
-Last session: 2026-04-18T14:01:10.064Z
-Stopped at: Completed 05-01-PLAN.md — persona schema + store ready for 05-02 resolver
+Last session: 2026-04-18T14:08:02.245Z
+Stopped at: Completed 05-02-PLAN.md — resolver + buildReport override done; Phase 5 ready for verification
 Resume file: None
