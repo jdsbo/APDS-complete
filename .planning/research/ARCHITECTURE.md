@@ -1,311 +1,847 @@
-# Architecture Patterns: Custom Persona CRUD Integration
+# Architecture Patterns: v2.0 Smart Advisor Integration
 
-**Domain:** Brownfield Express layered architecture — adding persona CRUD alongside existing portfolio CRUD
-**Researched:** 2026-04-14
-**Confidence:** HIGH — conclusions drawn directly from reading the existing codebase, not from web sources
+**Domain:** Brownfield Express three-layer API — adding React+Vite frontend, Monte Carlo forecasting, NewsAPI-driven signals, and multi-step wizard
+**Researched:** 2026-04-18
+**Confidence:** HIGH — conclusions drawn from reading existing codebase plus verifying Vite/Express integration patterns against official docs
 
 ---
 
-## Existing Architecture (Observed)
-
-The codebase follows a strict three-layer pattern:
+## Existing Architecture (Baseline, Already Shipped)
 
 ```
-HTTP Request
-     │
-     ▼
-src/routes/api.js          ← Route handlers, Zod validation, HTTP concern only
-     │
-     ▼
-src/services/              ← Business logic, data operations, domain rules
-     │
-     ▼
-data/*.json                ← JSON file persistence (portfolios.json, watchlists.json)
+┌─────────────────────────────────────────────────────────────────┐
+│ server.js (middleware stack — ORDER LOCKED)                     │
+│   httpLogger → helmet → cors(buildCorsOptions) → apiLimiter     │
+│     → json(10kb) → static(public/) → apiRouter                  │
+│     → app.get('*') SPA fallback → notFoundHandler → errorHandler│
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ src/routes/api.js (single file — 306 lines, nearing split size) │
+│   /health /quotes /defense-report /portfolios/* /watchlists/*   │
+│   /personas/*                                                   │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ src/services/ (7 modules)                                       │
+│   marketData.js  - Yahoo quotes + cache (pattern to reuse)      │
+│   stressEngine.js - stress score/regime/signals (pure funcs)    │
+│   reportBuilder.js - orchestrator, builds defense report        │
+│   portfolioStore.js - JSON CRUD for portfolios + watchlists     │
+│   personaStore.js - JSON CRUD for custom personas (v1.1)        │
+│   personaResolver.js - preset → custom → 404 (v1.1)             │
+│   insights.js - static insight cards                            │
+└─────────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ data/ (JSON persistence)                                         │
+│   portfolios.json   watchlists.json   personas.json             │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
 Supporting layers:
-- `src/schemas/*.js` — Zod schemas, one file per resource
-- `src/errors/AppError.js` — Typed error hierarchy (AppError, NotFoundError, ValidationError)
-- `src/config/constants.js` — Static config, currently the ONLY home for PERSONAS
-
-Middleware stack (server.js) is fixed: httpLogger → helmet → cors → apiLimiter → json → static → apiRouter → notFoundHandler → errorHandler. No changes needed here.
+- `src/schemas/*.js` — Zod input validation (one file per resource)
+- `src/errors/AppError.js` — typed errors (AppError, NotFoundError 404, ValidationError 422, UpstreamError 502, ForbiddenError 403)
+- `src/middleware/` — errorHandler, notFoundHandler, rateLimiter, logger
+- `src/config/` — env.js (validateEnv), cors.js (buildCorsOptions), constants.js (PERSONAS, TRACKED_SYMBOLS, FALLBACK_PRICES)
+- `public/` — **currently holds pre-built Perplexity SPA (index.html + assets/index-D8xg3hvy.js + index-BXDZoque.css) — this is what v2.0 replaces**
 
 ---
 
-## The Core Integration Problem
+## 1. Frontend Architecture
 
-`buildReport()` in `reportBuilder.js` resolves personas exclusively from the in-memory `PERSONAS` constant:
+### Directory Decision: `frontend/` at repo root
+
+**Recommendation:** Place the new React app at `frontend/` (sibling to `server.js`, `src/`, `data/`).
+
+**Rationale:**
+- `src/` is already owned by the backend (routes, services, schemas). Reusing it would force awkward `src/backend/` vs `src/frontend/` or `src/server/` vs `src/client/` splits, breaking all existing import paths in 20+ files.
+- `client/` and `ui/` are viable but `frontend/` is the clearest semantic name — it mirrors `backend` conceptually even though backend stays flat.
+- `web/` is common for Next.js/full-stack but less idiomatic for a React+Vite SPA.
+- No monorepo tooling (pnpm workspaces, Turbo) is needed — this is a single-app repo; `frontend/` is just a sub-directory with its own `package.json`.
+
+**Resulting structure:**
+
+```
+apds-complete/
+├── server.js                 ← Express entry (unchanged path)
+├── package.json              ← backend deps only
+├── src/                      ← backend code (unchanged)
+├── data/                     ← JSON persistence (unchanged)
+├── tests/                    ← backend tests (unchanged)
+├── frontend/                 ← NEW: React + Vite app
+│   ├── package.json          ← frontend deps (react, vite, recharts, zustand, react-query)
+│   ├── vite.config.js        ← build config, proxy to Express in dev
+│   ├── index.html            ← Vite entry HTML template
+│   ├── src/
+│   │   ├── main.jsx          ← React mount
+│   │   ├── App.jsx
+│   │   ├── routes/           ← React Router pages (Dashboard, Wizard, Forecast)
+│   │   ├── components/       ← reusable UI (Card, Chart, WizardStep)
+│   │   ├── features/         ← feature-scoped modules
+│   │   │   ├── wizard/
+│   │   │   ├── forecast/
+│   │   │   ├── signals/
+│   │   │   └── persona/
+│   │   ├── api/              ← fetch wrappers (apiClient.js, useQuotes.js, useForecast.js)
+│   │   ├── stores/           ← Zustand stores (wizardStore.js, uiStore.js)
+│   │   └── styles/
+│   └── dist/                 ← Vite build output (gitignored)
+└── public/                   ← DEPRECATED after build pipeline flips
+                                (keep directory but point Express at frontend/dist)
+```
+
+### Vite Configuration
+
+`frontend/vite.config.js`:
 
 ```javascript
-// reportBuilder.js line 27
-persona: PERSONAS[personaId] ?? PERSONAS.retail,
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
 
-// reportBuilder.js line 59
-holdings: PRESET_HOLDINGS[personaId] ?? PRESET_HOLDINGS.retail,
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    port: 5173,
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
+    },
+  },
+  build: {
+    outDir: 'dist',
+    sourcemap: true,
+  },
+})
 ```
 
-If a custom persona ID is passed (e.g., `cp_1713098400000_x7f2k`), both lookups fall through to the `retail` default. Custom persona IDs will never exist in the `PERSONAS` or `PRESET_HOLDINGS` constants. This is the single change point that makes the entire feature work.
+**Critical:** `proxy: { '/api': 'http://localhost:5000' }` lets the React dev server (port 5173) forward `/api/*` calls to the Express backend (port 5000) — same-origin behavior without CORS gymnastics.
 
----
+### Express Integration: Dev vs Prod
 
-## Recommended Architecture
+**Development mode** (two processes):
+- Terminal 1: `npm start` (from root) → Express on :5000, serves API only
+- Terminal 2: `cd frontend && npm run dev` → Vite on :5173, proxies `/api` to :5000
 
-### New Files to Create
+Developer opens `http://localhost:5173` — hot module replacement works, API calls transparently reach Express.
 
-```
-src/services/personaStore.js        ← CRUD operations for custom personas (mirrors portfolioStore.js)
-src/schemas/personaSchema.js        ← Zod validation schemas for create/update
-```
+**Production mode** (single process):
+1. Build step: `cd frontend && npm run build` produces `frontend/dist/` (index.html + hashed asset chunks)
+2. Express serves `frontend/dist/` as static assets, SPA fallback at `app.get('*')`
+3. Single deployable: `npm start` from root serves both API and static bundle
 
-### Files to Modify
+### server.js Changes (minimal, surgical)
 
-| File | Change | Scope |
-|------|--------|-------|
-| `src/services/reportBuilder.js` | Extend `buildReport()` to accept optional pre-loaded persona object | Minimal — 2-3 lines |
-| `src/routes/api.js` | Add persona CRUD routes + update `/defense-report` to load custom personas | Additive only |
-| `src/config/constants.js` | No change — preset personas stay frozen in constants |
-| `data/` | New `personas.json` file created automatically by `personaStore.js` on first write | No manual action |
-
-### Data Flow: Custom Persona Defense Report
-
-```
-GET /api/defense-report?persona=cp_1713098400000_x7f2k
-     │
-     ▼
-api.js route handler
-     │
-     ├─ Is personaId in PERSONAS (presets)? → use existing buildReport(personaId) path unchanged
-     │
-     └─ personaId starts with 'cp_'? (or not found in PERSONAS)
-          │
-          ▼
-     personaStore.getPersona(personaId)   ← load from personas.json
-          │
-          ├─ Not found → 404 NotFoundError
-          │
-          └─ Found → buildReport(personaId, customPersonaData)
+**Current (line 26 + 30-32):**
+```javascript
+app.use(express.static(path.join(__dirname, 'public')));
+// ...
+app.get('*', (_req, res) =>
+  res.sendFile(path.join(__dirname, 'public', 'index.html'))
+);
 ```
 
----
-
-## Component Boundaries
-
-### personaStore.js
-
-Responsibility: JSON persistence for custom personas only. Preset personas never touch this file.
-
-```
-getPersonas()           → Promise<CustomPersona[]>
-getPersona(id)          → Promise<CustomPersona | null>
-createPersona(data)     → Promise<CustomPersona>   — generates id, timestamps
-updatePersona(id, data) → Promise<CustomPersona>   — immutable update pattern
-deletePersona(id)       → Promise<void>
+**Becomes:**
+```javascript
+const STATIC_DIR = path.join(__dirname, 'frontend', 'dist');
+app.use(express.static(STATIC_DIR));
+// ...
+app.get('*', (_req, res) =>
+  res.sendFile(path.join(STATIC_DIR, 'index.html'))
+);
 ```
 
-ID format: `cp_${Date.now()}_${Math.random().toString(36).slice(2, 8)}` — mirrors `pf_` and `wl_` conventions exactly.
+**Order (LOCKED by existing middleware stack):** static → apiRouter → SPA fallback — matches production best practice (static first so hashed assets return 200; API routes before `*` so `/api/foo` doesn't fall through to index.html).
 
-Custom persona shape stored in `personas.json`:
+**Startup guard (recommended):** If `frontend/dist/index.html` does not exist, log a warning directing the developer to run `npm run build:frontend`. Do not crash — the API must remain usable even if the build hasn't run yet.
+
+### Root package.json script additions
 
 ```json
 {
-  "id": "cp_1713098400000_x7f2k",
-  "name": "My Conservative Fund",
-  "capital": 5000000,
-  "capitalLabel": "$5M",
-  "riskTolerance": "conservative",
-  "deployConfig": {
-    "immediateDefensivePct": 35,
-    "initialEquityPct": 20,
-    "broadeningPct": 25,
-    "reservePct": 20,
-    "bondTarget": 30,
-    "goldTarget": 10,
-    "equityTarget": 40,
-    "cashTarget": 15,
-    "intlTarget": 5
-  },
-  "createdAt": "2026-04-14T12:00:00.000Z",
-  "updatedAt": "2026-04-14T12:00:00.000Z"
+  "scripts": {
+    "start": "node server.js",
+    "build:frontend": "cd frontend && npm run build",
+    "dev:backend": "node server.js",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "npm run build:frontend",
+    "postinstall": "cd frontend && npm install"
+  }
 }
 ```
 
-The `deployConfig` keys match the existing preset structure exactly (verified from `constants.js` lines 22-24). This ensures `buildReport()` uses them without any conditional branching.
+The `postinstall` hook keeps a single `npm install` at the repo root sufficient for fresh clones.
 
-### personaSchema.js
+### Frontend State Management
 
-One create schema, one update schema (partial). Validates:
-- `name`: string, 1-100 chars
-- `capital`: number, positive
-- `capitalLabel`: string, optional (auto-derived if absent)
-- `riskTolerance`: enum `['conservative', 'moderate', 'aggressive']`
-- `deployConfig`: object with all numeric percentage fields, each 0-100
-- Business rule: percentages within `deployConfig` that must sum to 100 (`immediateDefensivePct + initialEquityPct + broadeningPct + reservePct`) enforced at service layer, not schema layer — follows the portfolio weight-sum precedent.
+| Concern | Choice | Rationale |
+|---------|--------|-----------|
+| Server state (quotes, report, forecast, signals) | **TanStack Query (React Query v5)** | Polling-friendly (quotes refresh every 60s matches `REFETCH_INTERVAL_MS`), cache + stale-while-revalidate semantics mirror backend TTL behavior |
+| Wizard progress state | **Zustand** | 7-step form with branching, persists to localStorage via middleware (survives refresh), no Context re-render storms |
+| UI state (active view, modals) | **Zustand** (same store, separate slices) | Keeps bundle lean, no Redux ceremony |
+| Form field state | **react-hook-form** per step | Battle-tested, validation-friendly, pairs with Zod |
 
-### reportBuilder.js Change
+Do **not** introduce Redux — overhead unjustified for single-user dashboard.
 
-The minimal change: accept an optional second argument `overridePersona`:
+---
 
+## 2. New Backend Services
+
+All new services live in `src/services/` following the existing naming convention (camelCase, purpose-suffixed).
+
+### 2.1 `src/services/newsService.js`
+
+**Responsibility:** Fetch financial news from NewsAPI.org, cache results, normalize payload for downstream consumers.
+
+**Dependencies:**
+- `node-fetch` (already in package.json — no new dep needed)
+- `src/middleware/logger.js` for warnings
+- `src/errors/AppError.js` for `UpstreamError` on NewsAPI failures
+- New env var: `NEWSAPI_KEY` (validated in `src/config/env.js`)
+
+**Pattern reuse:** Mirror `marketData.js` in-memory TTL cache design:
 ```javascript
-// BEFORE
-export async function buildReport(personaId = 'retail') {
-  // ...
-  persona: PERSONAS[personaId] ?? PERSONAS.retail,
-  holdings: PRESET_HOLDINGS[personaId] ?? PRESET_HOLDINGS.retail,
+let cachedNews = null;
+let cacheTimestamp = 0;
+const NEWS_CACHE_TTL_MS = 10 * 60 * 1000; // 10 min (NewsAPI free tier is 100 req/day)
 ```
 
+**Exports:**
+- `getNewsForTickers(tickers: string[], { forceRefresh? })` → `{ articles, isLive, cacheAge, dataSource, warnings }`
+- `getCacheMetadata()` → same shape as marketData for health check reuse
+- `isLiveNews()` — mirrors `isLiveData()`
+
+**Fallback:** Empty articles array with warning — never crash a report.
+
+### 2.2 `src/services/forecastService.js`
+
+**Responsibility:** Monte Carlo simulation engine. Pure functions, no I/O, no caching (simulations are cheap at 1000 runs).
+
+**Dependencies:**
+- `src/services/marketData.js` for current portfolio prices
+- Historical volatility data source (see §4 Data Flow)
+- No new dependencies (implement GBM with `Math.random` + Box-Muller transform for normal sampling)
+
+**Algorithm:** Geometric Brownian Motion (standard for equity price paths).
+```
+S(t+dt) = S(t) * exp((μ - σ²/2)dt + σ*sqrt(dt)*Z)
+  μ = annualized mean return (drift)
+  σ = annualized volatility (shock scale)
+  Z = standard normal sample (Box-Muller)
+  dt = 1/252 (one trading day)
+```
+
+**Exports:**
+- `runMonteCarlo({ startValue, holdings, horizonYears, runs? = 1000 })` → `{ paths, percentiles }`
+- `computePercentileBands(paths, [10, 50, 90])` → `{ p10: number[], p50: number[], p90: number[] }`
+- `estimateVolatility(historicalPrices)` — pure stats utility
+
+**Config:** `SIMULATION_RUNS` env var (default 1000), validated in env.js.
+
+### 2.3 `src/services/signalService.js`
+
+**Responsibility:** Transform news articles + quote context into buy/sell/hold signals per ticker.
+
+**Dependencies:**
+- `src/services/newsService.js` (news)
+- `src/services/marketData.js` (price momentum context)
+- `src/errors/AppError.js`
+
+**Algorithm (lightweight, no ML dep):**
+1. Fetch articles for ticker via `newsService`
+2. Keyword-based sentiment scoring (positive: "upgrade", "beat", "growth"; negative: "miss", "downgrade", "investigation", "lawsuit")
+3. Combine with 1-day and 5-day price momentum from quotes
+4. Bucket into BUY / HOLD / SELL with confidence score (0-100)
+
+**No external ML library** — keeps bundle minimal, deterministic, and testable. Upgrade path (TensorFlow.js, OpenAI API) stays open but is explicitly out of scope.
+
+**Exports:**
+- `getSignalForTicker(ticker)` → `{ ticker, signal: 'BUY'|'HOLD'|'SELL', confidence, rationale, articles, updatedAt }`
+- `getSignalsForTickers(tickers: string[])` → `Array<Signal>`
+
+### 2.4 Wizard: No Backend Service
+
+**Recommendation:** Keep the wizard **fully client-side (Zustand + localStorage)**. Backend exposes only a completion endpoint that reuses existing persona creation.
+
+**Rationale:**
+- Wizard state is single-user, local, ephemeral, recoverable from the client. No multi-device sync requirement (PROJECT.md: "single-user local dashboard").
+- Adding `POST /wizard/start` + `POST /wizard/answer` + server-side session storage introduces stateful sessions into a currently stateless API — significant complexity, zero user-visible benefit.
+- The question tree is static (see `frontend/src/features/wizard/questions.js`) — no reason to serve it from the backend.
+
+**The only backend change:** wizard's final step POSTs to `/api/personas` (existing endpoint, v1.1). No new wizard service required.
+
+**Mapping logic** (answers → persona fields) lives in `frontend/src/features/wizard/mapAnswersToPersona.js`. Pure function, unit-testable on the frontend.
+
+---
+
+## 3. New Routes
+
+### Router Split: Feature-Scoped Router Files
+
+`src/routes/api.js` is currently 306 lines — approaching the 800-line soft limit. v2.0 will add forecast + signals + news endpoints. Split **now** before the single file becomes unmaintainable.
+
+**New layout:**
+
+```
+src/routes/
+├── index.js            ← mounts all sub-routers, exports default Router
+├── health.js           ← /health + component checks
+├── quotes.js           ← /quotes
+├── reports.js          ← /defense-report
+├── portfolios.js       ← /portfolios/*
+├── watchlists.js       ← /watchlists/*
+├── personas.js         ← /personas/*
+├── forecast.js         ← NEW: /forecast/*
+├── signals.js          ← NEW: /signals/*
+└── news.js             ← NEW: /news/*  (optional — may be internal-only)
+```
+
+`src/routes/index.js`:
 ```javascript
-// AFTER
-export async function buildReport(personaId = 'retail', overridePersona = null) {
-  // ...
-  const resolvedPersona = overridePersona ?? PERSONAS[personaId] ?? PERSONAS.retail;
-  // ...
-  persona: resolvedPersona,
-  holdings: PRESET_HOLDINGS[personaId] ?? PRESET_HOLDINGS.retail,
+import { Router } from 'express';
+import health from './health.js';
+import quotes from './quotes.js';
+import reports from './reports.js';
+import portfolios from './portfolios.js';
+import watchlists from './watchlists.js';
+import personas from './personas.js';
+import forecast from './forecast.js';
+import signals from './signals.js';
+
+const router = Router();
+router.use(health);
+router.use(quotes);
+router.use(reports);
+router.use('/portfolios', portfolios);
+router.use('/watchlists', watchlists);
+router.use('/personas', personas);
+router.use('/forecast', forecast);
+router.use('/signals', signals);
+export default router;
 ```
 
-The `holdings` line uses `PRESET_HOLDINGS` which only contains preset keys (`retail`, `blackrock`, `jpm`). Custom personas have no preset holdings — `PRESET_HOLDINGS[cp_xxx]` will return `undefined` and fall through to `PRESET_HOLDINGS.retail` (cash-only). This is acceptable: custom personas start with a cash-equivalent holdings template. No change needed to the holdings resolution for MVP.
+`server.js` import stays `import apiRouter from './src/routes/api.js';` → change to `./src/routes/index.js`. Keep `api.js` as a re-export (`export { default } from './index.js'`) for one milestone then delete, minimizing churn.
 
-### api.js: New Routes
+**Split scope:** Doing the split is its own phase/step — avoid combining with feature additions. Pure refactor = pure behavior preservation = trivial review.
 
-New route block following the established pattern:
+### New Endpoints
 
-```
-GET    /api/personas              ← list custom personas only (presets come from constants, separate)
-POST   /api/personas              ← create custom persona
-GET    /api/personas/presets      ← list the three fixed presets (read-only endpoint)
-GET    /api/personas/:id          ← get one custom persona
-PUT    /api/personas/:id          ← update custom persona
-DELETE /api/personas/:id          ← delete custom persona
-```
+| Method | Path | Purpose | Router file |
+|--------|------|---------|-------------|
+| GET | `/api/forecast/:portfolioId?horizon=1y\|5y\|10y\|20y` | Monte Carlo projection for a portfolio | `forecast.js` |
+| GET | `/api/forecast/persona/:personaId?horizon=...` | Forecast using persona's implied holdings (presets or custom) | `forecast.js` |
+| GET | `/api/signals` | All signals for tracked symbols | `signals.js` |
+| GET | `/api/signals/:ticker` | Single-ticker signal with articles | `signals.js` |
+| GET | `/api/news/:ticker` | (optional) Raw news passthrough for UI "Recent Articles" panel | `news.js` |
 
-The `/defense-report` route gets a one-time conditional check: if the `persona` query param is not a key in `PERSONAS`, attempt `personaStore.getPersona(id)` before calling `buildReport`.
+**No new wizard endpoints** (per §2.4) — frontend calls `POST /api/personas` at wizard completion.
 
-### Preset Persona Protection
+**Rate limiting:**
+- `/api/signals` and `/api/news` → apply `apiLimiter` (global) + a new `newsLimiter` (10 req/min) to protect NewsAPI quota
+- `/api/forecast` → CPU-bound; add `forecastLimiter` (20 req/min) to prevent DoS via massive simulation runs
 
-Presets (`retail`, `jpm`, `blackrock`) must never be editable or deletable. This is enforced in two places:
+Rate limiters defined in `src/middleware/rateLimiter.js` (existing file, additive).
 
-1. `personaStore.js` does not contain the presets — you cannot find, update, or delete them there.
-2. The `DELETE /api/personas/:id` and `PUT /api/personas/:id` handlers only call `personaStore`, so a request with id `retail` will receive a `404 Not Found` (not found in custom personas file) rather than silently editing the constant.
+### Schemas
 
-No additional guard code needed — the architecture enforces the constraint by topology.
+New files in `src/schemas/`:
+- `forecastSchema.js` — validates `:portfolioId` / `:personaId` format, `horizon` enum, optional `runs` integer
+- `signalsSchema.js` — validates `:ticker` format (uppercase, alnum)
+- `newsSchema.js` — same as signals
 
 ---
 
-## Data Flow: Full CRUD Sequence
+## 4. Data Flow Diagrams
 
-### Create
-
-```
-POST /api/personas { name, capital, riskTolerance, deployConfig }
-     │
-     ▼
-parseOrThrow(personaCreateSchema, req.body)    ← Zod validation
-     │
-     ▼
-personaStore.createPersona({ name, capital, ... })
-     │
-     ├─ validate deployConfig sum (service-layer business rule)
-     │
-     ├─ generate id: cp_${Date.now()}_${random}
-     │
-     ├─ attach timestamps
-     │
-     ├─ load personas.json → append → save (immutable array update)
-     │
-     └─ return created persona
-     │
-     ▼
-201 Created + persona JSON
-```
-
-### Defense Report for Custom Persona
+### 4.1 Wizard Flow (client-side + existing persona endpoint)
 
 ```
-GET /api/defense-report?persona=cp_1713098400000_x7f2k
-     │
-     ▼
-api.js: personaId = req.query.persona || 'retail'
-     │
-     ├─ if (PERSONAS[personaId]) → buildReport(personaId)          ← preset path unchanged
-     │
-     └─ else → personaStore.getPersona(personaId)
-                    │
-                    ├─ null → 404 NotFoundError
-                    │
-                    └─ persona → buildReport(personaId, persona)
-                                      │
-                                      ▼
-                                 resolvedPersona = persona (override wins)
-                                 holdings = PRESET_HOLDINGS.retail (cash fallback)
-                                      │
-                                      ▼
-                                 full report JSON
+┌──────────────┐
+│  User opens  │
+│  /wizard     │
+└──────┬───────┘
+       │
+       ▼
+┌──────────────────────────────────────┐
+│ React component mounts               │
+│ Zustand store (wizardStore) init'd   │
+│ from localStorage if available       │
+└──────┬───────────────────────────────┘
+       │
+       ▼ (user answers step 1..7)
+┌──────────────────────────────────────┐
+│ Each step: zustand.setAnswer(key,v)  │
+│ persists to localStorage on change   │
+└──────┬───────────────────────────────┘
+       │
+       ▼ (user clicks "Generate Persona")
+┌──────────────────────────────────────┐
+│ mapAnswersToPersona(answers) →       │
+│ { name, capital, riskTolerance,      │
+│   investorType, description }        │
+└──────┬───────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────┐
+│ POST /api/personas  (existing v1.1)  │
+│ body: persona object                 │
+└──────┬───────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────┐
+│ personaStore.createPersona()         │
+│ writes data/personas.json            │
+│ returns created persona (201)        │
+└──────┬───────────────────────────────┘
+       │
+       ▼
+┌──────────────────────────────────────┐
+│ Client redirects to                  │
+│ /dashboard?persona=cp_<uuid>         │
+│ clears wizard localStorage           │
+└──────────────────────────────────────┘
+```
+
+**Zero new backend code** for wizard — pure reuse of v1.1 persona CRUD.
+
+### 4.2 Forecast Flow
+
+```
+GET /api/forecast/:portfolioId?horizon=10y
+       │
+       ▼
+┌─────────────────────────────────────────────────────┐
+│ forecast.js route handler                           │
+│ parseOrThrow(forecastSchema, req.params + req.query)│
+└──────┬──────────────────────────────────────────────┘
+       │
+       ▼
+┌─────────────────────────────────────────────────────┐
+│ portfolioStore.getPortfolio(id) →                   │
+│ { holdings: [{ticker, weight, drawdownBeta}, ...] } │
+│ (throws NotFoundError if missing)                   │
+└──────┬──────────────────────────────────────────────┘
+       │
+       ▼
+┌─────────────────────────────────────────────────────┐
+│ For each holding ticker:                            │
+│   yahoo-finance2 historical() → 1-year daily prices │
+│ estimateVolatility(prices) → σ                      │
+│ estimateDrift(prices) → μ                           │
+└──────┬──────────────────────────────────────────────┘
+       │
+       ▼
+┌─────────────────────────────────────────────────────┐
+│ forecastService.runMonteCarlo({                     │
+│   startValue: sum(quote.price * weight),            │
+│   holdings: [{μ, σ, weight}, ...],                  │
+│   horizonYears: 10,                                 │
+│   runs: 1000                                        │
+│ })                                                  │
+│ returns { paths: number[][], endValues: number[] }  │
+└──────┬──────────────────────────────────────────────┘
+       │
+       ▼
+┌─────────────────────────────────────────────────────┐
+│ computePercentileBands(paths, [10, 50, 90])         │
+│ returns { p10, p50, p90 } over time                 │
+└──────┬──────────────────────────────────────────────┘
+       │
+       ▼
+┌─────────────────────────────────────────────────────┐
+│ res.json({ horizon, runs, bands, meta:{             │
+│   vol, drift, computedAt } })                       │
+└─────────────────────────────────────────────────────┘
+```
+
+**Historical volatility source:** `yahoo-finance2.historical(ticker, { period1, period2 })` — already part of the existing npm package, **no new dependency**. Cache historical data with 24-hour TTL (daily prices don't change intraday after close).
+
+**Optional enhancement (defer to later milestone):** Pre-compute volatilities for the TRACKED_SYMBOLS set at server start, refresh nightly. Avoids blocking first forecast request. Not required for MVP.
+
+### 4.3 Signal Flow
+
+```
+GET /api/signals/:ticker
+       │
+       ▼
+┌─────────────────────────────────────────────────────┐
+│ signals.js route handler                            │
+│ parseOrThrow(signalsSchema, req.params)             │
+└──────┬──────────────────────────────────────────────┘
+       │
+       ▼
+┌─────────────────────────────────────────────────────┐
+│ signalService.getSignalForTicker(ticker)            │
+└──────┬──────────────────────────────────────────────┘
+       │
+       ├──► newsService.getNewsForTickers([ticker])   │
+       │    ├─ NewsAPI.org cache hit? return cached   │
+       │    └─ cache miss → fetch NewsAPI             │
+       │                    → UpstreamError on 4xx/5xx│
+       │                    → fallback [] on network  │
+       │
+       ├──► marketData.getQuotesForSymbols([ticker])  │
+       │    (existing, reused)                        │
+       │
+       ▼
+┌─────────────────────────────────────────────────────┐
+│ scoreSentiment(articles) → positive - negative      │
+│ momentum = quote.changePercent + 5d change          │
+│ signal = classify(sentiment, momentum)              │
+└──────┬──────────────────────────────────────────────┘
+       │
+       ▼
+┌─────────────────────────────────────────────────────┐
+│ res.json({                                          │
+│   ticker, signal: 'BUY'|'HOLD'|'SELL',              │
+│   confidence, rationale,                            │
+│   articles: [{title, url, publishedAt, source}],    │
+│   dataQuality: { isLive, cacheAge, dataSource }     │
+│ })                                                  │
+└─────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Anti-Patterns to Avoid
+## 5. Integration with Existing Code
 
-### Anti-Pattern 1: Merging Custom Personas into constants.js at Runtime
+### 5.1 Files That MUST Change
 
-**What:** Writing to constants.js or using a module-level mutable cache as the source of truth for custom personas.
-**Why bad:** Module-level mutation violates the immutability rule, loses data on restart, creates hidden shared state, and breaks the established JSON-persistence pattern that already works.
-**Instead:** `personaStore.js` owns persistence; constants.js stays read-only and frozen.
+| File | Change | Reason | Backward Compat Risk |
+|------|--------|--------|----------------------|
+| `server.js` | Line 26 + 31: swap `public/` for `frontend/dist/` | New frontend location | **HIGH without build** — add startup fallback (see §1) |
+| `src/routes/api.js` | Split into multiple files in `src/routes/` | Prevent 1000-line file | None if re-export preserved during transition |
+| `src/config/env.js` | Add `NEWSAPI_KEY`, `SIMULATION_RUNS`, `FORECAST_CACHE_TTL_MS` validation | New service requirements | None — additive |
+| `src/middleware/rateLimiter.js` | Add `newsLimiter` (10/min), `forecastLimiter` (20/min) | Protect NewsAPI quota + CPU | None — additive |
+| `package.json` (root) | Add `build:frontend`, `dev:backend`, `dev:frontend`, `postinstall` scripts | Frontend build pipeline | None — additive |
+| `.gitignore` | Add `frontend/node_modules/`, `frontend/dist/` | Standard Vite ignore | None |
 
-### Anti-Pattern 2: Overloading portfolioStore.js
+### 5.2 Files That MAY Change (Optional Enhancements)
 
-**What:** Adding persona functions to the existing `portfolioStore.js`.
-**Why bad:** Violates single-responsibility, file grows beyond 400 lines, makes testing harder, and breaks the `portfolioStore` module's clear purpose. The established pattern is one file per resource.
-**Instead:** New `personaStore.js` — mirrors the shape exactly.
+| File | Change | Reason |
+|------|--------|--------|
+| `src/services/reportBuilder.js` | Add optional `forecast` field to report output | Single-fetch dashboard — frontend could fetch `/api/defense-report` and get forecast inline instead of a second call |
+| `src/routes/reports.js` (post-split) | `?include=forecast,signals` query param | Composable report assembly; keeps `/defense-report` backward compatible |
+| `src/routes/health.js` (post-split) | Add `newsApi` component check | Health check surfaces NewsAPI outages |
 
-### Anti-Pattern 3: Changing the buildReport Signature Drastically
+**Recommendation:** Keep forecast and signals as **separate endpoints first** (loose coupling, independent caching, simpler to test). Only integrate into report via `?include=` query param if frontend performance requires it — YAGNI until measured.
 
-**What:** Replacing `personaId` string with a full persona object everywhere, requiring callers to always pre-load.
-**Why bad:** Breaks existing calls at `GET /api/defense-report` for preset IDs; forces changes across existing tests and consumers.
-**Instead:** Optional second argument with `null` default. Existing call sites require zero changes.
+### 5.3 Files That Are UNTOUCHED
 
-### Anti-Pattern 4: Putting deployConfig Sum Validation in the Zod Schema
+- `src/services/marketData.js` — reused as-is
+- `src/services/stressEngine.js` — reused as-is (pure functions)
+- `src/services/portfolioStore.js` — reused as-is (forecast reads portfolios)
+- `src/services/personaStore.js` — reused as-is (wizard writes here via existing POST /personas)
+- `src/services/personaResolver.js` — reused as-is
+- `src/services/insights.js` — reused as-is
+- `src/errors/AppError.js` — reused as-is (no new error class needed)
+- `src/schemas/` existing files — reused as-is
+- All existing tests — must still pass (regression guard during refactor)
 
-**What:** Adding a `.refine()` check in `personaSchema.js` that validates the four deployment percentages sum to 100.
-**Why bad:** Inconsistent with how portfolio weight-sum validation works — that business rule lives in the service layer. Cross-field sum validation is a business rule, not a shape rule.
-**Instead:** Service layer in `personaStore.createPersona()` throws `ValidationError` if sum check fails, same as `createPortfolio`.
+### 5.4 Data Directory Changes
+
+| File | Status |
+|------|--------|
+| `data/portfolios.json` | Unchanged |
+| `data/watchlists.json` | Unchanged |
+| `data/personas.json` | Unchanged (wizard writes via existing CRUD) |
+| `data/forecast-cache.json` | **Optional** — if volatility pre-compute is added; otherwise purely in-memory |
+| `data/news-cache.json` | **Do not persist** — in-memory only; NewsAPI TOS may restrict disk caching |
 
 ---
 
-## Build Order
+## 6. Dependency Graph & Build Order
 
-The feature has a clear dependency chain. Build in this sequence:
+### Service Dependency Graph
 
-1. **`src/schemas/personaSchema.js`** — no dependencies, pure Zod, testable immediately
-2. **`src/services/personaStore.js`** — depends on schema (for understanding shape); mirrors portfolioStore.js structure
-3. **`src/services/reportBuilder.js` (modification)** — minimal change, add optional `overridePersona` param
-4. **`src/routes/api.js` (modification)** — wire new store and new routes; update defense-report handler
+```
+                    ┌────────────────┐
+                    │ config/env.js  │
+                    │ (NEWSAPI_KEY   │
+                    │  validated)    │
+                    └────────┬───────┘
+                             │
+          ┌──────────────────┼──────────────────┐
+          │                  │                  │
+          ▼                  ▼                  ▼
+  ┌──────────────┐  ┌──────────────┐   ┌──────────────┐
+  │ marketData   │  │ newsService  │   │ forecastSvc  │
+  │ (existing)   │  │ (NEW, indep.)│   │ (NEW, indep.)│
+  │              │  │              │   │ depends on   │
+  │              │  │              │   │ marketData   │
+  │              │  │              │   │ (historical) │
+  └──────┬───────┘  └──────┬───────┘   └──────┬───────┘
+         │                 │                   │
+         └────────┬────────┘                   │
+                  │                            │
+                  ▼                            ▼
+         ┌─────────────────┐          ┌────────────────┐
+         │ signalService   │          │ reports route  │
+         │ (NEW) needs     │          │ (existing,     │
+         │ news + quotes   │          │ optional       │
+         └────────┬────────┘          │ forecast field)│
+                  │                   └────────────────┘
+                  ▼
+         ┌─────────────────┐
+         │ signals route   │
+         │ (NEW)           │
+         └─────────────────┘
 
-This order ensures each piece can be unit-tested before wiring into the next layer.
+Frontend (parallel track, no backend deps after API contracts are frozen):
+  ┌─────────────────────────────────────────────────────┐
+  │ frontend/ (React + Vite)                            │
+  │   depends on: STABLE /api contracts                 │
+  │   can be built in parallel once schemas are locked  │
+  └─────────────────────────────────────────────────────┘
+```
+
+### Recommended Build Order (Phase Sequencing)
+
+**Pure services first (no integration), then routes, then frontend, then integration:**
+
+1. **Route split (refactor-only)**
+   - Split `src/routes/api.js` into per-resource files under `src/routes/`
+   - Zero behavior change, pure mechanical refactor
+   - Unblocks all future route additions without file-size anxiety
+   - **Dependencies:** none
+
+2. **forecastService + /api/forecast endpoint**
+   - Pure math, unit-testable without any external service
+   - Uses `yahoo-finance2.historical()` for volatility (already in deps)
+   - Ships a working endpoint before any frontend exists
+   - **Dependencies:** route split (phase 1) — soft; could land first if split is deferred
+   - **Why first:** smallest surface area, no new npm deps, pure functions, deterministic tests
+
+3. **newsService + signalService + /api/signals endpoint**
+   - Requires `NEWSAPI_KEY` env var (fail-fast in env.js)
+   - newsService cache mirrors marketData pattern (low novelty risk)
+   - signalService is the first composite service (news + quotes) — has integration complexity
+   - **Dependencies:** route split (phase 1)
+   - **Why second:** more moving parts than forecast, introduces external API dependency, needs env management
+
+4. **Frontend scaffold: Vite + React + basic routing**
+   - `frontend/` structure, `vite.config.js`, root layout, dashboard skeleton
+   - Wire to existing API endpoints (`/api/defense-report`, `/api/quotes`, `/api/personas`)
+   - No new backend required — use v1.1 contracts as-is
+   - **Dependencies:** none (parallel to phases 2-3)
+   - **Why now:** ship a visible React app against stable APIs; proves Vite/Express integration works before loading new features on top
+
+5. **Frontend: Wizard (client-side only)**
+   - Zustand store + localStorage persistence
+   - 7-step form with branching logic
+   - Final step POSTs to `/api/personas` (v1.1 endpoint, zero backend change)
+   - **Dependencies:** phase 4 (frontend scaffold)
+
+6. **Frontend: Forecast view (Recharts timeline)**
+   - Calls `/api/forecast/:portfolioId` from phase 2
+   - P10/P50/P90 band chart component
+   - **Dependencies:** phase 2 (forecast endpoint) + phase 4 (frontend scaffold)
+
+7. **Frontend: Signals panel**
+   - Calls `/api/signals` and `/api/signals/:ticker` from phase 3
+   - **Dependencies:** phase 3 (signals endpoint) + phase 4 (frontend scaffold)
+
+8. **Integration + polish**
+   - `server.js` flip: `public/` → `frontend/dist/`
+   - `npm run build` produces production bundle
+   - Optional: `reportBuilder.js` accepts `?include=forecast,signals`
+   - E2E tests updated for new frontend
+   - Remove deprecated `public/` assets
+   - **Dependencies:** all prior phases
+
+**Critical ordering rule:** Do not flip `server.js` static root to `frontend/dist/` until the React app can replace the SPA's views. Maintain the legacy SPA in `public/` through phases 1-7; only switch in phase 8.
+
+### Phase Ordering Alternatives Considered
+
+- **"Frontend first, backend last"** — rejected: leaves frontend calling nonexistent endpoints, no testable state until the very end
+- **"Monolithic v2.0 phase"** — rejected: 8 concerns in one phase is unreviewable and hits the roadmap's coarse-but-not-unreasonable phase sizing (v1.1 shipped 11 reqs in 2 phases, but those were tightly coupled)
+- **"NewsAPI before Forecast"** — rejected: forecast has zero external deps (more resilient to ship first), news has quota risk (better to land after simpler win)
 
 ---
 
-## Scalability Considerations
+## 7. Configuration Changes
 
-| Concern | At <100 custom personas | At 1000+ custom personas |
-|---------|------------------------|--------------------------|
-| Read performance | Instant — full file load is fine | Load-all-then-find degrades; add indexed map if needed |
-| Write performance | Full file rewrite is fine | Still acceptable for single-user dashboard |
-| Concurrent writes | No risk — single-user local dashboard | Not a concern per project constraints |
-| File growth | personas.json stays small | JSON readable, manageable |
+### 7.1 Environment Variables
 
-JSON file persistence is explicitly validated as sufficient for this milestone in PROJECT.md. No database introduction warranted.
+`src/config/env.js` gains validation for:
+
+| Variable | Type | Default | Required? | Purpose |
+|----------|------|---------|-----------|---------|
+| `NEWSAPI_KEY` | string | — | **Yes** (if signals enabled) | NewsAPI.org authentication |
+| `SIMULATION_RUNS` | integer (100-10000) | `1000` | No | Monte Carlo runs per forecast request |
+| `FORECAST_CACHE_TTL_MS` | integer | `86_400_000` (24h) | No | Historical volatility cache TTL |
+| `NEWS_CACHE_TTL_MS` | integer | `600_000` (10min) | No | News cache TTL |
+| `NEWSAPI_BASE_URL` | string | `https://newsapi.org/v2` | No | Override for testing/mocking |
+
+Add feature flags for safe rollout:
+- `DISABLE_SIGNALS` — skip signalService wiring (for environments without NEWSAPI_KEY)
+- `DISABLE_FORECAST` — skip forecast endpoint registration (for degraded operation)
+
+Both default to `false`. Signals + forecast endpoints return 503 `FEATURE_DISABLED` when the corresponding flag is set.
+
+### 7.2 `.env.example`
+
+Create `.env.example` at repo root (does not exist yet) to document required vars:
+```
+PORT=5000
+NODE_ENV=development
+LOG_LEVEL=info
+ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5000
+NEWSAPI_KEY=your-newsapi-org-key-here
+SIMULATION_RUNS=1000
+```
+
+### 7.3 `src/config/cors.js` Changes
+
+Current CORS allows `http://localhost:5000` by default (same-origin). Add `http://localhost:5173` (Vite dev server) to dev allowlist.
+
+**Pattern (recommended):**
+```javascript
+const defaultOrigins = process.env.NODE_ENV === 'production'
+  ? `http://localhost:${PORT}`
+  : `http://localhost:${PORT},http://localhost:5173`;
+```
+
+Production keeps the strict same-origin policy.
+
+### 7.4 `src/config/constants.js` (Minor)
+
+Add constants for new signal logic (keep magic numbers out of service code):
+```javascript
+export const SIGNAL_THRESHOLDS = {
+  BUY: 60,    // combined sentiment + momentum
+  SELL: -40,
+  CONFIDENCE_FLOOR: 20,
+};
+
+export const NEWS_LOOKBACK_DAYS = 7;
+export const FORECAST_HORIZONS = {
+  '1y':  { years: 1,  tradingDays: 252 },
+  '5y':  { years: 5,  tradingDays: 1260 },
+  '10y': { years: 10, tradingDays: 2520 },
+  '20y': { years: 20, tradingDays: 5040 },
+};
+```
+
+### 7.5 Middleware Changes
+
+`server.js` middleware order stays the same. Only additions:
+- Nothing changes in the middleware stack structure
+- New rate limiters registered in `src/middleware/rateLimiter.js`, applied per-route in feature routers (not globally)
+
+### 7.6 Package.json Dependencies (New)
+
+**Root `package.json`:** No new backend deps (newsService uses `node-fetch` already installed; forecastService is pure math).
+
+**New `frontend/package.json` (separate):**
+
+```json
+{
+  "name": "apds-frontend",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "react-router-dom": "^6.26.0",
+    "@tanstack/react-query": "^5.51.0",
+    "zustand": "^4.5.0",
+    "react-hook-form": "^7.52.0",
+    "zod": "^3.25.0",
+    "recharts": "^2.12.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.0",
+    "vite": "^5.4.0",
+    "@playwright/test": "^1.59.1"
+  }
+}
+```
+
+**Note:** `zod` duplicated in both package.jsons is intentional — frontend schemas share validation logic with backend but bundled separately. Version pinned to avoid drift.
+
+---
+
+## 8. Anti-Patterns to Avoid
+
+### 8.1 Do NOT: Create a Backend Wizard Session Store
+
+Adding `wizard_sessions.json` or a wizard state table introduces stateful sessions in a stateless API. Single-user local dashboard does not need this. If multi-device sync is ever required, it's a separate feature with real auth requirements.
+
+### 8.2 Do NOT: Mutate the Defense Report Shape
+
+`reportBuilder.js` output is the API contract the legacy SPA depends on during the migration phase. Add fields (e.g., `forecast`, `signals`) **optionally** behind a query param until the React app fully replaces the legacy SPA. Then consider schema v2 and deprecation.
+
+### 8.3 Do NOT: Bundle a Heavy ML Library for Sentiment
+
+Keyword-based sentiment (positive/negative word lists) ships in ~5KB. `natural`, `sentiment`, or TensorFlow.js balloon the runtime without proportional accuracy gain for 7-day NewsAPI windows. Ship minimal; upgrade only when measured signal quality is inadequate.
+
+### 8.4 Do NOT: Share Code Between Frontend and Backend via Symlinks
+
+Tempting (e.g., symlink `frontend/src/shared/schemas` → `src/schemas`), but breaks Vite's module graph, breaks Playwright tests, and entangles two independent build pipelines. If sharing is needed, extract to a tiny `shared/` package with its own `package.json` — but only when the pain justifies the plumbing.
+
+### 8.5 Do NOT: Run Monte Carlo in a Web Worker on Server
+
+1000 runs × 252 days × 5 holdings ≈ 1.26M multiplications — completes in <100ms on Node. `worker_threads` adds complexity without benefit for this scale. Revisit if `SIMULATION_RUNS` ever exceeds 10_000.
+
+### 8.6 Do NOT: Cache NewsAPI Responses to Disk
+
+NewsAPI TOS restricts redistribution. In-memory cache is fine (single user, ephemeral); JSON file cache may violate terms. Review `https://newsapi.org/terms` before adding persistence.
+
+---
+
+## 9. Scalability Considerations
+
+For a single-user local dashboard, "scalability" means responsiveness — not concurrency.
+
+| Concern | Current (v1.1) | After v2.0 | Mitigation |
+|---------|----------------|------------|------------|
+| Memory footprint | ~50 MB (Express + quotes cache) | ~60 MB (+ news cache) | In-memory caches bounded by TTL |
+| API response time | <200ms (quotes cache hit) | <200ms same + <100ms forecast + <500ms signals (first call, news fetch) | News cache 10min keeps repeat hits fast |
+| Build time | N/A (pre-built SPA) | ~3-5s Vite build | Acceptable — dev mode has HMR |
+| Cold start | <500ms | <700ms (larger dist + frontend init) | Not user-facing for local dashboard |
+| NewsAPI quota | 0 | ~50-100 calls/day | 10-min cache + per-ticker consolidation |
+
+If real usage ever escalates (multi-user), the natural migration path is: JSON → SQLite, in-memory cache → Redis, stateless wizard remains stateless.
 
 ---
 
 ## Sources
 
-- Direct codebase analysis (HIGH confidence):
-  - `/home/claude/projects/jdsbo/APDS-complete/src/services/portfolioStore.js` — persistence pattern
-  - `/home/claude/projects/jdsbo/APDS-complete/src/services/reportBuilder.js` — persona resolution
-  - `/home/claude/projects/jdsbo/APDS-complete/src/routes/api.js` — route and validation pattern
-  - `/home/claude/projects/jdsbo/APDS-complete/src/config/constants.js` — PERSONAS structure
-  - `/home/claude/projects/jdsbo/APDS-complete/src/schemas/portfolioSchema.js` — schema pattern
-  - `/home/claude/projects/jdsbo/APDS-complete/src/errors/AppError.js` — error types
-  - `/home/claude/projects/jdsbo/APDS-complete/server.js` — middleware stack
-  - `/home/claude/projects/jdsbo/APDS-complete/.planning/PROJECT.md` — milestone requirements
+- [Vite Backend Integration](https://vite.dev/guide/backend-integration) — HIGH confidence, official docs
+- [Vite Server Options (proxy config)](https://vite.dev/config/server-options) — HIGH confidence, official docs
+- [Vite Build Options](https://vite.dev/config/build-options) — HIGH confidence, official docs
+- [yahoo-finance2 on npm](https://www.npmjs.com/package/yahoo-finance2) — HIGH confidence, verified historical module exists
+- [Express Router modularization patterns](https://copyprogramming.com/howto/express-js-use-routes-in-separate-file) — MEDIUM confidence, corroborated by multiple sources
+- [Monte Carlo GBM for stock prices (Medium article by Zhijing Eu)](https://medium.com/analytics-vidhya/building-a-monte-carlo-method-stock-price-simulator-with-geometric-brownian-motion-and-bootstrap-e346ff464894) — MEDIUM confidence, algorithm well-documented
+- [NewsAPI.org for financial news](https://medium.com/neural-engineer/financial-news-sentiment-analysis-for-us-stocks-using-newsapi-org-31d0417895b1) — MEDIUM confidence, verified 100 req/day free tier
+- [React wizard multi-step patterns](https://medium.com/doctolib/how-to-build-a-smart-multi-step-form-in-react-359469c32bbe) — MEDIUM confidence, stateless vs stateful tradeoffs
+- Existing codebase (`server.js`, `src/routes/api.js`, `src/services/*.js`, `.planning/PROJECT.md`, `.planning/milestones/v1.1-research/ARCHITECTURE.md`) — HIGH confidence, direct source of truth
+
+---
+
+## Confidence Summary
+
+| Area | Confidence | Notes |
+|------|------------|-------|
+| Directory structure (frontend/) | HIGH | Matches ecosystem convention; no monorepo tooling needed |
+| Express ↔ Vite integration (dev + prod) | HIGH | Verified against Vite official docs |
+| Service file placement (src/services/) | HIGH | Mirrors existing pattern precisely |
+| Route file split | HIGH | Existing api.js size + idiomatic Express pattern |
+| Wizard = client-only | HIGH | Single-user dashboard constraint + existing persona CRUD |
+| Monte Carlo algorithm (GBM) | HIGH | Standard financial modeling, well-documented |
+| NewsAPI cache pattern | HIGH | Direct reuse of marketData.js cache design |
+| Sentiment approach (keyword vs ML) | MEDIUM | Keyword is reasonable MVP; accuracy unmeasured until shipped |
+| Build order sequencing | HIGH | Derives from dependency graph; flexible on swap of phases 2/3 |
+| Historical volatility source | HIGH | yahoo-finance2.historical() confirmed in package |

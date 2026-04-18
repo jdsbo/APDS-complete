@@ -1,164 +1,171 @@
-# Project Research Summary
+# Research Synthesis — v2.0 Smart Advisor
 
-**Project:** APDS — Portfolio Defense System
-**Milestone:** v1.1 Custom Personas
-**Domain:** Brownfield Express API — custom entity CRUD alongside hardcoded presets
-**Researched:** 2026-04-14
-**Confidence:** HIGH
+**Milestone:** v2.0 Smart Advisor (brownfield transformation of APDS)
+**Synthesized:** 2026-04-18
+**Source files:** STACK.md, FEATURES.md, ARCHITECTURE.md, PITFALLS.md
+**Overall confidence:** HIGH on stack/architecture/pitfalls; MEDIUM-HIGH on features (sentiment accuracy and wizard abandonment rates are empirically uncertain until shipped).
 
 ## Executive Summary
 
-v1.1 Custom Personas is a well-scoped brownfield addition to an existing, production-quality Express API. The feature adds user-created investor personas that complement (but never replace) three hardcoded preset personas (`retail`, `jpm`, `blackrock`). All required technology is already installed — no new dependencies are needed. The implementation pattern is established by `portfolioStore.js`, `portfolioSchema.js`, and the existing route conventions in `api.js`; every new file has a direct model to follow. The estimated scope is Low-Medium, with the only non-trivial work being an async extension to `buildReport()` in `reportBuilder.js`.
+v2.0 Smart Advisor transforms APDS from a stress-monitoring dashboard into a **guided investment advisor** by layering four new capabilities — an onboarding wizard, Monte Carlo forecasting, news-driven signals, and a replacement React frontend — on top of the already-shipped v1.0 + v1.1 backend. The research converges on a clear verdict: **this is a brownfield integration problem, not a rewrite**. The existing persona store, market data cache, stress engine, Zod validation, pino logging, and JSON persistence are all load-bearing for v2.0 and must be reused as-is. The only UI layer being replaced is the pre-built SPA in `public/`; backend architecture is extended, not restructured.
 
-The critical architectural decision is where persona resolution lives. Currently `buildReport()` resolves personas exclusively from the in-memory `PERSONAS` constant. The correct approach is to extract a `resolvePersona(id)` function that checks the preset constant first (zero I/O for the common path) and falls back to `personaStore.getPersona(id)` for custom IDs. This keeps `buildReport()` ignorant of the two-source problem and prevents a class of subtle bugs where the fallback to `PERSONAS.retail` masks genuine 404s. This resolver must be written before the route extension is wired.
+The recommended stack is **React 19.2 + Vite 8** (frontend at `frontend/` sibling to `src/`), with **Recharts 3.8** for charts, **Zustand + TanStack Query + React Hook Form** as the state triad, **Monte Carlo as a ~100-line pure implementation** (no library), and **native fetch** replacing the abandoned `newsapi` npm package. Two non-obvious dependencies emerge: a **Node engine bump to ≥20.19** (Vite 8 peer requirement, not a silent break) and a **route-file split before feature additions** (existing `src/routes/api.js` is at 306 lines and would be unmaintainable after adding forecast/signals/news endpoints).
 
-The highest-risk pitfall is silent preset shadowing: if a custom persona ID collides with a preset key (`retail`, `jpm`, `blackrock`), the preset wins silently and the custom persona becomes permanently unreachable without manual file editing. Enforcing a `cp_` prefix on all custom persona IDs, validated at the store layer, eliminates this risk entirely. A secondary risk is missing `deployConfig` on custom personas producing `NaN%` in the Deploy view — mitigated by auto-deriving `deployConfig` from `riskTolerance` at creation time using three pre-baked templates.
+Three pitfalls dominate the risk landscape and must shape the phase structure: (1) the **NEWSAPI_KEY must never be `VITE_`-prefixed** — a single errant line in `.env` exposes the key permanently in every shipped bundle; (2) the **NewsAPI free tier is 100 requests/day total**, not per-user, so naive per-request fetches exhaust quota in minutes and require server-side caching with a scheduled refresh cadence; and (3) **Monte Carlo with Gaussian returns systematically understates tail risk by 30–50%** — the product claim of "accurate forecasting" fails on the first real correction unless bootstrap sampling from historical returns or a Student's t-distribution is used instead. A **"not investment advice" disclaimer** is a legal prerequisite for anything labeled "buy signal" under SEC §202(a)(11), and **cache-busting headers on `index.html`** are required so existing APDS users don't see broken pages for weeks after the new bundle ships.
+
+The recommended decomposition is **two phases**: **Phase 7 (Backend)** delivers the route split, forecast service, news service, signal service, and validated env/rate-limiter changes — all pure, backend-only, with new endpoints but no user-visible output; **Phase 8 (Frontend)** delivers the React+Vite scaffold, the wizard, dashboard, forecast view, signals panel, and the `server.js` flip from `public/` to `frontend/dist/`. This split keeps each phase reviewable, lets backend contracts freeze before frontend work begins, and isolates the existential risks (quota, key leakage, cache-bust) to specific phase boundaries.
 
 ## Key Findings
 
 ### Recommended Stack
 
-No new dependencies are required. The existing stack — Express 4, Zod, `fs/promises`, pino, helmet/cors/rate-limit — covers all capability needed. The pattern to follow for each new file is already in the codebase and verified correct.
+**Frontend core** (all versions verified against npm registry 2026-04-18):
 
-**Core technologies:**
-- **Zod `^3.25.76`**: Input validation — `personaSchema.js` models directly on `portfolioSchema.js`
-- **`fs/promises` (built-in)**: JSON persistence — `personaStore.js` models directly on `portfolioStore.js`
-- **Express Router**: Routes — 5 new REST endpoints follow the portfolio route pattern at `api.js` lines 136-191
-- **`crypto.randomUUID()`** (built-in): ID generation — preferred over the `Date.now() + Math.random()` pattern to avoid test-time collisions
+- **React `^19.2.5` + Vite `^8.0.8` + @vitejs/plugin-react `^6.0.1`** — current stable; Vite 8 pulls peer `@vitejs/plugin-react@^6`, and both peer-depend on Node `^20.19 || >=22.12`. **Engine bump required in `package.json`**.
+- **Recharts `^3.8.1`** — React 19 compatible. Wins over Chart.js/ApexCharts/Victory for APDS scale because it natively supports array-valued `dataKey` for P10/P90 confidence bands via layered `Area` components.
+- **Zustand `^5.0.12` + @tanstack/react-query `^5.99.1` + react-hook-form `^7.72.1` + @hookform/resolvers `^5.2.2`** — the documented 2026 state triad. TanStack Query owns server state; React Hook Form owns the wizard (Zod resolver shares schemas with backend); Zustand covers cross-component UI state. Redux rejected as overkill; Context rejected due to re-render cascades.
+
+**Backend additions — zero new npm deps (intentional):**
+
+- **Monte Carlo: pure implementation** in `src/services/forecastService.js`. ~100-line GBM with Box-Muller normals. Typed arrays (`Float64Array`) give ~2× speedup; monthly steps for horizons ≥5 years cuts work 21× with negligible accuracy loss. **Optional `seedrandom@^3.0.5`** for test reproducibility only.
+- **NewsAPI: native fetch**, **NOT the `newsapi` npm package** — last published 2020-07-23, built against Node 12. Auth via `X-Api-Key` header (not query param).
+- **API client: native fetch + thin wrapper**, **NOT axios** — ~14 kB savings on features APDS doesn't need.
+
+**Testing additions:** Vitest `^4.1.4` + @testing-library/react `^16.3.2` + jsdom `^24.1.1` for frontend. Backend stays on `node:test`. Playwright continues as-is.
+
+**Anti-dependencies rejected:** axios, newsapi, Redux, Next.js/Remix, Chart.js/ApexCharts/Victory, d3, lodash, moment, Formik, ml-random, socket.io, redis, TypeScript migration, worker-queue libraries.
 
 ### Expected Features
 
-**Must have (table stakes):**
-- Create custom persona with name, capital, riskTolerance — core MVP requirement
-- Persist custom personas to `data/personas.json` — PROJECT.md constraint
-- List all custom personas (GET /api/personas) — required for frontend persona selector
-- Get single custom persona by ID with 404 on miss — required for report generation
-- Edit custom persona fields (PUT /api/personas/:id) — PROJECT.md explicit requirement
-- Delete custom persona (DELETE /api/personas/:id) — PROJECT.md explicit requirement
-- Defense report generation for custom persona IDs — PROJECT.md target feature
-- Preset personas remain uneditable — PROJECT.md hard requirement (403 on write to preset IDs)
-- Zod validation on all endpoints — established codebase pattern
+**Table stakes (ship for v2.0 MVP):**
 
-**Should have (differentiators):**
-- Auto-derive `deployConfig` from `riskTolerance` — users cannot be expected to fill in 9 allocation percentages; three pre-baked templates (conservative/moderate/aggressive) remove all friction
-- `capitalLabel` auto-formatting — display "$5M" rather than "5000000"; pure formatting, no user input required
-- `investorType` field (retail/institutional, default retail) — affects report text; already part of the persona shape
-- Optional `description` field (max 500 chars) — lets users document the investment thesis
-- GET /api/personas/presets endpoint — returns preset stubs marked `isPreset: true` for the frontend selector
+- **Wizard:** 6–8 questions (industry sweet spot 6–13) mapping to three-dimensional persona output — `{riskTolerance, capital, investorType}` — not a single bucket. Per-step Zod validation, progress indicator, age/capital/horizon/downturn-reaction/goal questions, results preview, commit via existing v1.1 `POST /api/personas`.
+- **Monte Carlo:** P10/P50/P90 bands via Recharts `Area`, four horizons (1/5/10/20y), 1000 runs default, historical volatility from `yahoo-finance2.historical()`, sensible fallback if fetch fails, seeded PRNG, "past performance" disclaimer.
+- **Signals:** Per-ticker 3-tier labels (bullish/neutral/bearish), top 3–5 headlines with source+title+timestamp+URL, scheduled cache refresh (not per-request), visible `lastRefreshed`, graceful fallback on quota exhaustion, non-advisory wording throughout.
+- **Dashboard:** Hero row (persona selector + stress KPI + allocation donut) always visible + tabs (Forecast / News / Portfolio / Settings). Loading states, error boundaries, last-updated timestamps, desktop-first responsive.
 
-**Defer (v2+):**
-- Custom `deployConfig` as user input — 9 allocation percentages are incomprehensible; derive from riskTolerance
-- Custom holdings for custom personas — requires stock lookup, weight validation, drawdown modeling
-- Import/export personas (JSON/CSV) — no stated requirement
-- Persona cloning/copying — no stated requirement
-- Persona ordering/sorting — clients can sort client-side
+**Should ship (differentiators):** Conditional wizard branching by age, localStorage wizard persistence, interactive chart tooltips + success-rate headline, Loughran-McDonald finance-tuned lexicon, natural-language dashboard summary, hot-reload persona switch.
+
+**Defer explicitly:** Per-persona custom holdings, multi-goal personas, real-time news streaming, Cholesky per-asset MC, inflation-adjusted toggle, compare-personas overlay, mobile app, i18n.
+
+**Anti-features (do NOT build):** SEC/FINRA-regulated language ("we recommend", "buy this stock"), 20+ question psychometric RTQ, SSN/KYC collection, dark-pattern alerts, per-request NewsAPI fetches, auto-trade/brokerage integration, single-line deterministic MC chart, hidden scoring.
 
 ### Architecture Approach
 
-The existing three-layer architecture (routes → services → JSON files) is extended, not changed. Two new files are created (`personaSchema.js`, `personaStore.js`), two files are modified (`reportBuilder.js` with a 2-3 line change, `api.js` with additive route additions). The middleware stack in `server.js` is untouched. Preset personas remain frozen in `constants.js` forever; the new JSON file only stores user-created personas. The two sources are kept permanently separate — no seeding of presets into the JSON file.
+**Directory:** New `frontend/` sibling to `server.js`/`src/`/`data/`. Separate `frontend/package.json`. Root `postinstall` hook runs `cd frontend && npm install`.
 
-**Major components:**
-1. **`src/schemas/personaSchema.js`** — Zod create/update schemas; enforces enum riskTolerance, positive capital, optional deployConfig; models on `portfolioSchema.js`
-2. **`src/services/personaStore.js`** — CRUD + JSON persistence for custom personas; enforces `cp_` prefix, preset-key rejection, name uniqueness; models on `portfolioStore.js`
-3. **`resolvePersona(id)` function** — unified persona lookup: preset constant → custom store → NotFoundError; called from the defense-report route handler, not embedded in `buildReport()`
-4. **`src/services/reportBuilder.js` (modified)** — accepts optional `overridePersona` second argument; existing preset call sites require zero changes
-5. **`src/routes/api.js` (modified)** — 5 new persona CRUD routes + defense-report handler extended with custom persona resolution
+**Dev vs prod:**
+- **Dev:** two processes — Express :5000 (API only), Vite :5173 (React) with `server.proxy['/api'] = 'http://localhost:5000'`.
+- **Prod:** single process — `npm run build` → `frontend/dist/`, Express serves it via `express.static(frontend/dist)` + `app.get('*')` SPA fallback.
+
+**server.js changes are surgical:** path swap `public/` → `frontend/dist/` + startup guard that logs (not crashes) if `frontend/dist/index.html` missing.
+
+**Route split (pre-work):** `src/routes/api.js` (306 lines) splits into per-resource files under `src/routes/` with `index.js` mounter. Pure refactor, zero behavior change.
+
+**Three new services in `src/services/`:**
+- `forecastService.js` — pure math. `runMonteCarlo({startValue, holdings, horizonYears, runs, seed?})` + `computePercentileBands()`.
+- `newsService.js` — mirrors `marketData.js` cache design (in-memory Map + TTL + `{isLive, cacheAge, warnings}` envelope). In-memory cache only for NewsAPI.
+- `signalService.js` — composite: `newsService` articles + `marketData` momentum → `{ticker, signal, confidence, rationale, articles, disclaimer}`.
+
+**Wizard is client-only.** Zustand + localStorage; final step POSTs to existing v1.1 endpoint. No backend session store.
+
+**Rate limiters per-route:** `newsLimiter` (10/min), `forecastLimiter` (20/min).
 
 ### Critical Pitfalls
 
-1. **Silent preset shadowing via ID collision** — Custom persona with ID `retail` is saved successfully but the report always returns the preset. Prevention: enforce `cp_` prefix in `personaStore.createPersona()`, reject any ID that matches `Object.keys(PERSONAS)` with a 403 before any file write.
+Top five ranked by blast-radius × likelihood:
 
-2. **Dual-source resolution inside `buildReport`** — Naively patching the existing `PERSONAS[id] ?? PERSONAS.retail` line to add an async custom lookup buries resolution logic in the wrong layer. Prevention: extract `resolvePersona(id)` before touching `buildReport`; `buildReport` calls only the resolver.
+1. **P-FE-1 — `VITE_NEWSAPI_KEY` leaks the key into every bundle (CRITICAL).** Prevention: never prefix with `VITE_`; frontend calls `/api/signals/*` only; CI grep on `frontend/dist/`.
 
-3. **Missing `deployConfig` produces silent NaN in Deploy view** — If `deployConfig` is optional at the schema level and not defaulted, `buildReport` receives undefined fields and renders `NaN%`. Prevention: auto-derive `deployConfig` from `riskTolerance` at creation time; store the fully-populated object; never store a partial deployConfig.
+2. **P-NW-1 — NewsAPI 100 req/day quota burned by per-request fetches (CRITICAL).** Free tier is 100/day total. Prevention: server-side cache with 30-min to 4-hour TTL per ticker, batched OR queries, shared cache across personas for core symbols, disk persistence, fail-soft with `{signal: 'unavailable', reason: 'quota_exhausted'}`.
 
-4. **Preset mutation via seeding** — If `personaStore.js` initialises `personas.json` with preset data for convenience, those records become editable. Prevention: never seed presets into the JSON file; the two sources stay permanently separate; PUT/DELETE on preset IDs gets a 403 before any file I/O.
+3. **P-MC-2 — Normal distribution on fat-tailed returns understates crash risk 30–50% (CRITICAL for product credibility).** Prevention: bootstrap from historical SPY log-returns OR Student's t with df=4–6. Unit-test kurtosis >3 on generated samples.
 
-5. **Stale-return anti-pattern copied from portfolioStore** — `portfolioStore.updatePortfolio` returns `updated[idx]` which works coincidentally but breaks if the array is reordered. Prevention: in `personaStore.updatePersona`, construct the updated object explicitly and return it directly (`return updatedPersona`), not by indexing the post-write array.
+4. **P-NW-5 — Missing "not investment advice" disclaimer (CRITICAL/legal).** "Buy signal" edges toward SEC §202(a)(11). Prevention: descriptive not prescriptive wording; persistent disclaimer banner; `disclaimer` field in every signal API envelope.
+
+5. **P-FE-5 — Static SPA swap without cache-busting `index.html` (HIGH).** Vite hashes assets but `index.html` references those names. Prevention: `setHeaders` — `no-cache, must-revalidate` for `index.html`, `max-age=31536000, immutable` for `/assets/*`. Ship `/api/version` endpoint + stale-bundle banner.
+
+**Additional noteworthy pitfalls:** P-WZ-1 (trivial mapping collapses 80% to "moderate"); P-MC-1 (flaky tests — seeded PRNG); P-MC-3 (independent per-asset returns understate correlation); P-MC-4 (Yahoo rate limits — 24-hour persistent cache); P-NW-2 (ticker ambiguity); P-WZ-3 (XSS via free-text).
 
 ## Implications for Roadmap
 
-Based on research, the dependency chain is clear and the build order is fixed. Each layer must be testable before wiring into the next.
+### Recommended: Two Phases (Phase 7 + Phase 8)
 
-### Phase 1: Schema and Store Foundation
+**Phase 7 — Backend: Forecasting, News, Signals, Route Split**
 
-**Rationale:** All subsequent work depends on a correct persona store. The schema defines the contract; the store enforces business rules. Neither depends on any other new file. Both can be fully unit-tested in isolation before anything is wired to HTTP.
+Rationale: Ship backend changes first so frontend has frozen contracts to build against. Legacy SPA keeps working throughout Phase 7 — no user-visible changes until Phase 8.
 
-**Delivers:** `personaSchema.js` (Zod create + update schemas), `personaStore.js` (full CRUD with `cp_` prefix, preset-key rejection, name uniqueness, deployConfig template derivation, crypto.randomUUID IDs, correct immutable update return), `data/personas.json` initialisation.
+Delivers:
+- Route split: `src/routes/api.js` → per-resource files + `index.js` mounter
+- `forecastService.js` + `/api/forecast/:portfolioId` + `/api/forecast/persona/:personaId`. Bootstrap sampling, seeded PRNG, 24-hour historical cache.
+- `newsService.js` + in-memory cache with 30-min per-ticker TTL + daily budget counter (95/100 ceiling)
+- `signalService.js` + `/api/signals` + `/api/signals/:ticker`
+- `src/config/env.js` extensions: `NEWSAPI_KEY` (optional, graceful degrade), `SIMULATION_RUNS`, `NEWS_CACHE_TTL_MS`, `NEWS_DAILY_LIMIT`, `FORECAST_CACHE_TTL_MS`
+- Rate limiters: `newsLimiter` (10/min), `forecastLimiter` (20/min)
+- Schemas: `forecastSchema.js`, `signalsSchema.js`
 
-**Addresses features:** All table-stakes CRUD features, preset immutability, auto-derived deployConfig, capitalLabel formatting, investorType default.
+**Pitfalls Phase 7 owns:** P-NW-1 (quota), P-MC-2 (fat tails), P-MC-1 (seeded tests), P-MC-3 (correlation), P-MC-4 (Yahoo limits), P-NW-2 (ticker ambiguity), P-NW-3 (stale cache envelope), P-NW-6 (missing key).
 
-**Avoids pitfalls:** ID collision (Pitfall 1), preset mutation via seeding (Pitfall 4), stale-return bug (Pitfall 5), missing deployConfig (Pitfall 3), free-string riskTolerance (Pitfall 10).
+**Phase 8 — Frontend: React + Vite, Wizard, Dashboard, Integration**
 
-### Phase 2: Resolver and Report Integration
+Rationale: Builds on frozen Phase 7 contracts; isolates highest-blast-radius pitfalls (key leakage, cache-bust, SPA swap) to one phase.
 
-**Rationale:** The `resolvePersona(id)` function and the `buildReport` extension are the only structurally non-trivial pieces. They must come after the store (Phase 1) because they depend on `personaStore.getPersona()`. They must come before the routes (Phase 3) because the defense-report route calls both.
+Delivers:
+- `frontend/` scaffold, `vite.config.js` with dev proxy, root script additions
+- Frontend wired to existing v1.0/v1.1 endpoints first (prove integration before loading new features)
+- Wizard feature: 6–8 questions, React Hook Form + Zod, Zustand + localStorage (versioned key), `mapAnswersToPersona` pure function → `{riskTolerance, capital, investorType}`, results preview, commit via `POST /api/personas`
+- Forecast view: Recharts `AreaChart` with P10/P50/P90 layered areas, interactive tooltips, success-rate headline, horizon selector, disclaimer
+- Signals panel: per-ticker cards + confidence + top 3–5 headlines + `lastRefreshed`, persistent "not investment advice" banner
+- Dashboard hero + tabs: persona selector + stress KPI + allocation donut + tabbed deep views
+- `server.js` flip: `public/` → `frontend/dist/` with startup guard
+- Cache headers: `no-cache` on `index.html`, `immutable` on `/assets/*`
+- `/api/version` endpoint + stale-bundle banner
+- E2E: preserve v1.0/v1.1 Playwright suites (regression guard); new tests for wizard, forecast, signals, key-leak CI grep
+- Vitest frontend unit tests
 
-**Delivers:** `resolvePersona(id)` utility (preset-first, then custom store, then NotFoundError — no retail fallback), modified `buildReport(personaId, overridePersona = null)` with the optional second argument pattern.
-
-**Addresses features:** Defense report generation for custom persona IDs.
-
-**Avoids pitfalls:** Dual-source resolution inside buildReport (Pitfall 2), retail fallback masking 404s (Pitfall 6).
-
-### Phase 3: Route Wiring and Preset Protection
-
-**Rationale:** Routes are purely additive and depend on Phase 1 (store) and Phase 2 (resolver). The preset protection guard at the route layer is the final enforcement point. Once routes are wired, the full feature is testable end-to-end.
-
-**Delivers:** 5 new REST endpoints (GET /api/personas, POST /api/personas, GET /api/personas/:id, PUT /api/personas/:id, DELETE /api/personas/:id), GET /api/personas/presets, updated defense-report route handler calling `resolvePersona` before `buildReport`, 403 guard on write operations targeting preset IDs.
-
-**Addresses features:** All REST CRUD endpoints, preset read-only protection, defense report for custom personas.
-
-**Avoids pitfalls:** Preset mutation via PUT/DELETE (Pitfall 3), retail fallback masking 404s (Pitfall 6).
-
-### Phase Ordering Rationale
-
-- Schema and store must precede routes because routes import both — there is no way to wire routes without the store existing.
-- `resolvePersona` must precede the defense-report route change because the route handler calls the resolver.
-- The `buildReport` modification is minimal (2-3 lines, optional argument) and has zero risk of breaking existing preset paths — it can be done at the start of Phase 2 safely.
-- Phases 1 and 2 can each be fully unit-tested before Phase 3 wires everything to HTTP — this de-risks the integration step.
+**Pitfalls Phase 8 owns:** P-FE-1 (key leak), P-FE-5 (cache bust), P-NW-5 (disclaimer), P-WZ-1 (persona mapping), P-WZ-2 (draft persistence), P-WZ-3 (XSS render), P-WZ-4 (backtrack state), P-FE-2 (dev CORS), P-FE-3 (routing), P-FE-4 (bundle size), P-FE-6 (API regression), P-ST-1 through P-ST-4, P-MC-5 visual.
 
 ### Research Flags
 
-Phases with standard patterns (skip research-phase):
-- **Phase 1 (Schema and Store):** Direct copy of portfolioSchema.js and portfolioStore.js patterns. Well-understood, all source files inspected.
-- **Phase 2 (Resolver and Report):** Small, isolated change to reportBuilder.js. Code path fully traced in research.
-- **Phase 3 (Route Wiring):** Additive only, follows existing api.js route pattern exactly.
-
-No phases require a `/gsd:research-phase` step. All patterns are established in the existing codebase and verified by direct inspection.
+| Phase | Flag | Reason |
+|-------|------|--------|
+| Phase 7 | MEDIUM | Fat-tail sampling (P-MC-2) and lexicon integration are novel. |
+| Phase 8 | LOW-MEDIUM | Vite + Express, Recharts ranged areas, state triad are well-documented patterns. |
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | Full codebase inspected; all packages confirmed installed; no new deps needed |
-| Features | HIGH | Direct inspection of constants.js, reportBuilder.js, PROJECT.md requirements |
-| Architecture | HIGH | Source code read line-by-line; integration points identified with exact line numbers |
-| Pitfalls | HIGH | All pitfalls derived from concrete code paths in the actual codebase, not hypothetical patterns |
+| Stack versions | HIGH | Verified against registry.npmjs.org 2026-04-18 |
+| NewsAPI constraints | HIGH | Direct from newsapi.org/pricing and /docs |
+| Wizard patterns | MEDIUM-HIGH | Converging sources; actual APDS abandonment rates unmeasured |
+| Monte Carlo methodology | HIGH | GBM + correlation is textbook; fat-tail concern well-documented |
+| News signals approach | MEDIUM | Loughran-McDonald is gold-standard; predictive power modest |
+| Architecture integration | HIGH | Every pattern derived from existing codebase + Vite docs |
+| Route split | HIGH | Express idiomatic pattern; 306 lines at threshold |
+| Wizard = client-only | HIGH | PROJECT.md "single-user local dashboard" constraint |
+| Pitfalls — security | HIGH | Vite official docs + Sprocket Feb 2026 incident report |
+| Pitfalls — MC correctness | HIGH | Kitces documents 30–50% tail-risk understatement |
+| **Overall synthesis** | **HIGH** | Research converges across files — no contradictions |
 
-**Overall confidence: HIGH**
+## Open Questions to Resolve During Requirements Definition
 
-### Gaps to Address
-
-- **deployConfig template values**: The three pre-baked templates (conservative/moderate/aggressive) in FEATURES.md are "reasonable starting points calibrated against the three existing presets" — they should be validated against domain expectations during Phase 1 implementation. The conservative template sums to 100 (35+20+20+25); moderate sums to 100 (25+25+30+20); aggressive sums to 100 (15+35+35+15). Bond/gold/equity/cash/intl targets are advisory, not required to sum to 100.
-
-- **Frontend persona selector API shape**: FEATURES.md defers the GET /personas/all combined endpoint because "the frontend is pre-built and the API spec for the selector is not known yet." If the frontend requires presets and custom personas in a single response, this endpoint must be added. Verify frontend requirements before Phase 3.
-
-- **403 vs 404 for preset write attempts**: ARCHITECTURE.md says preset write attempts naturally return 404 (not found in custom store). PITFALLS.md recommends 403 with a `PRESET_IMMUTABLE` code. The explicit 403 is preferable for clarity — implement the guard as the first line of PUT/DELETE handlers before any file I/O.
+1. **Wizard question count: 6, 7, or 8?** Recommendation: 7 (age, capital, horizon, downturn reaction, goal, investor type, experience).
+2. **Sentiment approach for v2.0?** Recommendation: signal-as-frequency for v2.0, Loughran-McDonald deferred to v2.1.
+3. **Forecast approach: bootstrap or Student's t?** Recommendation: bootstrap from SPY historical joint days — preserves empirical correlation.
+4. **Wizard vs v1.1 custom persona form?** Recommendation: coexist — wizard is default landing, "Advanced mode" bypasses to direct form.
+5. **NewsAPI priority ticker set?** Recommendation: refresh only `TRACKED_SYMBOLS` on schedule; user-requested tickers on demand up to budget.
+6. **Ship `/api/version` + stale-bundle banner in Phase 8?** Recommendation: ship in Phase 8.
+7. **Dashboard layout?** Recommendation: hero + tabs for 5 content surfaces.
 
 ## Sources
 
-### Primary (HIGH confidence — direct codebase inspection)
+Aggregated across research files (verified 2026-04-18):
 
-- `/home/claude/projects/jdsbo/APDS-complete/src/services/portfolioStore.js` — CRUD pattern, ID generation, JSON persistence, immutable update pattern
-- `/home/claude/projects/jdsbo/APDS-complete/src/services/reportBuilder.js` — persona resolution logic, fallback chain, async structure
-- `/home/claude/projects/jdsbo/APDS-complete/src/config/constants.js` — PERSONAS shape, deployConfig fields, PRESET_HOLDINGS structure
-- `/home/claude/projects/jdsbo/APDS-complete/src/routes/api.js` — route conventions, parseOrThrow pattern, error middleware
-- `/home/claude/projects/jdsbo/APDS-complete/src/schemas/portfolioSchema.js` — Zod schema pattern to replicate
-- `/home/claude/projects/jdsbo/APDS-complete/src/errors/AppError.js` — error hierarchy: AppError, NotFoundError, ValidationError
-- `/home/claude/projects/jdsbo/APDS-complete/server.js` — middleware stack (unchanged for this milestone)
-- `/home/claude/projects/jdsbo/APDS-complete/.planning/PROJECT.md` — milestone requirements, hard constraints, out-of-scope decisions
-- `/home/claude/projects/jdsbo/APDS-complete/package.json` — confirmed installed packages
+**Stack:** npm registry entries (react, react-dom, vite, @vitejs/plugin-react, recharts, zustand, @tanstack/react-query, react-hook-form); vite.dev backend integration + server-options docs; NewsAPI.org pricing + endpoint docs; LogRocket 2026 chart comparison.
 
----
-*Research completed: 2026-04-14*
-*Ready for roadmap: yes*
+**Features:** Vanguard + Edward Jones + Betterment + Wealthfront wizards; T. Rowe Price + Fidelity Monte Carlo methodology; Loughran-McDonald Master Dictionary; Seeking Alpha Quant Ratings FAQ; fintech UX research.
+
+**Architecture:** Vite backend integration docs; yahoo-finance2 npm; Express Router modularization; React wizard multi-step patterns; existing codebase analysis.
+
+**Pitfalls:** Kitces Fat Tails Monte Carlo; NewsAPI.org Pricing + Terms; Vite Official Docs env-and-mode; Sprocket Security Feb 2026 incident report; Oblivious Investor SEC §202(a)(11); ACM Computing Surveys financial sentiment; cache-busting articles.
