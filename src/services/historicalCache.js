@@ -15,7 +15,7 @@
 import { readFile, writeFile, unlink } from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import yahooFinance from 'yahoo-finance2';
+import YahooFinance from 'yahoo-finance2';
 import { logger } from '../middleware/logger.js';
 import { UpstreamError } from '../errors/AppError.js';
 
@@ -27,13 +27,10 @@ const CACHE_FILE = path.join(DATA_DIR, 'historical-cache.json');
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000;
 const FIVE_YEARS_MS = 5 * 365 * 24 * 60 * 60 * 1000;
 
-// yahoo-finance2 v3 exports a pre-configured singleton as `default`; call methods on it directly.
-// Suppress the deprecation survey notice at module load.
-try {
-  yahooFinance.suppressNotices?.(['yahooSurvey']);
-} catch {
-  // older API shape — safe to ignore
-}
+// yahoo-finance2 v3: the default export is a class — you must `new` it to call methods.
+// The old "default export is a singleton" pattern (v1/v2) throws at call-time (Rule 3 fix).
+// Suppress deprecation notices that spam stdout on every historical() call.
+const yf = new YahooFinance({ suppressNotices: ['ripHistorical', 'yahooSurvey'] });
 
 // Load cache file from disk; return null if the file is missing or malformed.
 async function loadCache() {
@@ -53,7 +50,7 @@ async function saveCache(cache) {
 async function defaultFetcher(symbol) {
   const now = Date.now();
   try {
-    const results = await yahooFinance.historical(symbol, {
+    const results = await yf.historical(symbol, {
       period1: new Date(now - FIVE_YEARS_MS),
       period2: new Date(now),
       interval: '1d',
