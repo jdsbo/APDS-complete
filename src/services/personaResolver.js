@@ -4,7 +4,7 @@
 // depends on this abstraction — it never knows about the two sources.
 //
 // Pitfall 2 (PITFALLS.md): buildReport must NOT host dual-source resolution.
-// Pitfall 6 (PITFALLS.md): No silent fallback to PERSONAS.retail — unknown IDs throw 404.
+// Pitfall 6 (PITFALLS.md): No silent fallback to any preset — unknown IDs throw 404.
 
 import { PERSONAS } from '../config/constants.js';
 import { getPersona } from './personaStore.js';
