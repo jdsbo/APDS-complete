@@ -91,41 +91,42 @@ See `.planning/milestones/v1.0-*` and `.planning/milestones/v1.1-*` for archived
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| WIZ-01 | TBD | Pending |
-| WIZ-02 | TBD | Pending |
-| WIZ-03 | TBD | Pending |
-| WIZ-04 | TBD | Pending |
-| WIZ-05 | TBD | Pending |
-| FCST-01 | TBD | Pending |
-| FCST-02 | TBD | Pending |
-| FCST-03 | TBD | Pending |
-| FCST-04 | TBD | Pending |
-| FCST-05 | TBD | Pending |
-| FCST-06 | TBD | Pending |
-| FCST-07 | TBD | Pending |
-| SIG-01 | TBD | Pending |
-| SIG-02 | TBD | Pending |
-| SIG-03 | TBD | Pending |
-| SIG-04 | TBD | Pending |
-| SIG-05 | TBD | Pending |
-| SIG-06 | TBD | Pending |
-| SIG-07 | TBD | Pending |
-| UI-01 | TBD | Pending |
-| UI-02 | TBD | Pending |
-| UI-03 | TBD | Pending |
-| UI-04 | TBD | Pending |
-| UI-05 | TBD | Pending |
-| UI-06 | TBD | Pending |
-| UI-07 | TBD | Pending |
-| INF-01 | TBD | Pending |
-| INF-02 | TBD | Pending |
-| INF-03 | TBD | Pending |
-| INF-04 | TBD | Pending |
+| WIZ-01 | Phase 8 | Pending |
+| WIZ-02 | Phase 8 | Pending |
+| WIZ-03 | Phase 8 | Pending |
+| WIZ-04 | Phase 8 | Pending |
+| WIZ-05 | Phase 8 | Pending |
+| FCST-01 | Phase 7 | Pending |
+| FCST-02 | Phase 7 | Pending |
+| FCST-03 | Phase 7 | Pending |
+| FCST-04 | Phase 7 | Pending |
+| FCST-05 | Phase 7 | Pending |
+| FCST-06 | Phase 7 | Pending |
+| FCST-07 | Phase 8 | Pending |
+| SIG-01 | Phase 7 | Pending |
+| SIG-02 | Phase 7 | Pending |
+| SIG-03 | Phase 7 | Pending |
+| SIG-04 | Phase 7 | Pending |
+| SIG-05 | Phase 8 | Pending |
+| SIG-06 | Phase 8 | Pending |
+| SIG-07 | Phase 7 | Pending |
+| UI-01 | Phase 8 | Pending |
+| UI-02 | Phase 8 | Pending |
+| UI-03 | Phase 8 | Pending |
+| UI-04 | Phase 8 | Pending |
+| UI-05 | Phase 8 | Pending |
+| UI-06 | Phase 8 | Pending |
+| UI-07 | Phase 8 | Pending |
+| INF-01 | Phase 7 | Pending |
+| INF-02 | Phase 7 | Pending |
+| INF-03 | Phase 7 | Pending |
+| INF-04 | Phase 7 | Pending |
 
 **Coverage:**
 - v2.0 requirements: 30 total
-- Mapped to phases: 0 (roadmapper will assign)
-- Unmapped: 30
+- Mapped to phases: 30 (Phase 7: 15, Phase 8: 15)
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-04-18 for v2.0 Smart Advisor*
+*Traceability updated: 2026-04-18 after roadmap creation (Phases 7-8)*
