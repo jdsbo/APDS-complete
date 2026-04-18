@@ -1,16 +1,16 @@
 ---
 gsd_state_version: 1.0
 milestone: v1.1
-milestone_name: custom-personas
-status: roadmap_created
-stopped_at: Roadmap created for v1.1 — ready to plan Phase 5
-last_updated: "2026-04-14T00:00:00.000Z"
-last_activity: 2026-04-14
+milestone_name: Custom Personas
+status: executing
+stopped_at: Completed 05-01-PLAN.md — persona schema + store ready for 05-02 resolver
+last_updated: "2026-04-18T14:01:20.620Z"
+last_activity: 2026-04-18
 progress:
   total_phases: 2
   completed_phases: 0
-  total_plans: 0
-  completed_plans: 0
+  total_plans: 2
+  completed_plans: 1
   percent: 0
 ---
 
@@ -21,14 +21,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-14)
 
 **Core value:** Real-time portfolio stress scoring from live market data — investors must see an accurate, up-to-date stress assessment with actionable signals at any moment.
-**Current focus:** Milestone v1.1 — Custom Personas (Phase 5 next)
+**Current focus:** Phase 05 — Schema + Store + Report Integration
 
 ## Current Position
 
-Phase: 5 (not started)
-Plan: —
-Status: Roadmap created, ready to plan
-Last activity: 2026-04-14 — v1.1 roadmap written (2 phases, 11 requirements mapped)
+Phase: 05 (Schema + Store + Report Integration) — EXECUTING
+Plan: 2 of 2
+Status: Ready to execute
+Last activity: 2026-04-18
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -55,6 +55,7 @@ Progress: [░░░░░░░░░░] 0%
 - Trend: —
 
 *Updated after each plan completion*
+| Phase 05-schema-store-report-integration P01 | 4min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -101,6 +102,10 @@ Recent decisions affecting current work:
 - [v1.1 Roadmap]: deployConfig auto-derived from riskTolerance at creation time — never stored as partial, prevents NaN% in Deploy view (research Pitfall 3)
 - [v1.1 Roadmap]: Presets never seeded into personas.json — two sources stay permanently separate (research Pitfall 4)
 - [v1.1 Roadmap]: 403 PRESET_IMMUTABLE on write to preset IDs, not 404 — explicit rejection before any file I/O
+- [Phase 05-schema-store-report-integration]: DEPLOY_TEMPLATES placed inline in personaStore.js (not constants.js) — single source of truth, exported for downstream reuse in Plan 05-02 resolver and Phase 6 routes without circular imports
+- [Phase 05-schema-store-report-integration]: personaStore.updatePersona explicitly returns constructed updatedPersona (not updatedList[idx]) — avoids Pitfall 8 stale-return pattern that portfolioStore.js still exhibits
+- [Phase 05-schema-store-report-integration]: capitalLabel auto-formatted server-side ($X.XB / $X.XM / $X,XXX) — consistent with preset persona labels, aligns frontend rendering
+- [Phase 05-schema-store-report-integration]: Name uniqueness enforced case-insensitively and trimmed at store layer — 'Unique One' and 'UNIQUE ONE' throw ValidationError (422)
 
 ### Pending Todos
 
@@ -113,6 +118,6 @@ None currently.
 
 ## Session Continuity
 
-Last session: 2026-04-14
-Stopped at: v1.1 roadmap created — Phase 5 ready to plan
+Last session: 2026-04-18T14:01:10.064Z
+Stopped at: Completed 05-01-PLAN.md — persona schema + store ready for 05-02 resolver
 Resume file: None

@@ -9,11 +9,11 @@ Requirements for Custom Personas milestone.
 
 ### Persona Management
 
-- [ ] **PERS-01**: User can create a custom persona with name, capital, investorType, riskTolerance, and description
+- [x] **PERS-01**: User can create a custom persona with name, capital, investorType, riskTolerance, and description
 - [ ] **PERS-02**: User can list all personas (presets + custom) via a single endpoint
 - [ ] **PERS-03**: User can update a custom persona's fields
 - [ ] **PERS-04**: User can delete a custom persona
-- [ ] **PERS-05**: Custom persona IDs are prefixed with `cp_` to prevent preset collision
+- [x] **PERS-05**: Custom persona IDs are prefixed with `cp_` to prevent preset collision
 
 ### Preset Protection
 
@@ -27,8 +27,8 @@ Requirements for Custom Personas milestone.
 
 ### Validation
 
-- [ ] **PVAL-01**: Custom persona creation validates required fields via Zod schema
-- [ ] **PVAL-02**: deployConfig is auto-derived from riskTolerance (not user-editable)
+- [x] **PVAL-01**: Custom persona creation validates required fields via Zod schema
+- [x] **PVAL-02**: deployConfig is auto-derived from riskTolerance (not user-editable)
 
 ## v1.0 Requirements (Completed)
 
@@ -48,17 +48,17 @@ All 23 requirements delivered across 4 phases (Error Handling, Security, Logging
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| PERS-01 | Phase 5 | Pending |
+| PERS-01 | Phase 5 | Complete |
 | PERS-02 | Phase 6 | Pending |
 | PERS-03 | Phase 6 | Pending |
 | PERS-04 | Phase 6 | Pending |
-| PERS-05 | Phase 5 | Pending |
+| PERS-05 | Phase 5 | Complete |
 | PRES-01 | Phase 6 | Pending |
 | PRES-02 | Phase 6 | Pending |
 | RPT-01 | Phase 5 | Pending |
 | RPT-02 | Phase 5 | Pending |
-| PVAL-01 | Phase 5 | Pending |
-| PVAL-02 | Phase 5 | Pending |
+| PVAL-01 | Phase 5 | Complete |
+| PVAL-02 | Phase 5 | Complete |
 
 **Coverage:**
 - v1.1 requirements: 11 total
