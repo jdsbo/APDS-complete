@@ -7,3 +7,7 @@ data/
 # Playwright test artifacts
 test-results/
 playwright-report/
+
+# Frontend (Phase 8 — React+Vite)
+frontend/node_modules/
+frontend/dist/
