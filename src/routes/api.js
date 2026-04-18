@@ -11,11 +11,18 @@ import {
   getWatchlists, getWatchlist, createWatchlist,
   updateWatchlist, deleteWatchlist, getWatchlistWithQuotes,
 } from '../services/portfolioStore.js';
+import {
+  getPersonas, createPersona,
+  updatePersona, deletePersona,
+} from '../services/personaStore.js';
+import { resolvePersona } from '../services/personaResolver.js';
 import { quotesLimiter } from '../middleware/rateLimiter.js';
-import { ValidationError } from '../errors/AppError.js';
+import { ValidationError, ForbiddenError } from '../errors/AppError.js';
 import { quotesQuerySchema } from '../schemas/quotesSchema.js';
 import { portfolioCreateSchema, portfolioUpdateSchema } from '../schemas/portfolioSchema.js';
 import { watchlistCreateSchema, watchlistUpdateSchema } from '../schemas/watchlistSchema.js';
+import { personaCreateSchema, personaUpdateSchema } from '../schemas/personaSchema.js';
+import { PERSONAS } from '../config/constants.js';
 
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data');
 
@@ -233,6 +240,62 @@ router.delete('/watchlists/:id', async (req, res, next) => {
   try {
     await deleteWatchlist(req.params.id);
     res.json({ deleted: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ─── Personas ────────────────────────────────────────────────────────────────
+
+router.get('/personas', async (_req, res, next) => {
+  try {
+    const presets = Object.values(PERSONAS).map(p => ({ ...p, isPreset: true }));
+    const custom = (await getPersonas()).map(p => ({ ...p, isPreset: false }));
+    res.json([...presets, ...custom]);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/personas/:id', async (req, res, next) => {
+  try {
+    const persona = await resolvePersona(req.params.id);
+    res.json(persona);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/personas', async (req, res, next) => {
+  try {
+    const input = parseOrThrow(personaCreateSchema, req.body);
+    const persona = await createPersona(input);
+    res.status(201).json(persona);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/personas/:id', async (req, res, next) => {
+  try {
+    if (Object.keys(PERSONAS).includes(req.params.id)) {
+      throw new ForbiddenError('Preset personas cannot be modified');
+    }
+    const patch = parseOrThrow(personaUpdateSchema, req.body);
+    const updated = await updatePersona(req.params.id, patch);
+    res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/personas/:id', async (req, res, next) => {
+  try {
+    if (Object.keys(PERSONAS).includes(req.params.id)) {
+      throw new ForbiddenError('Preset personas cannot be deleted');
+    }
+    await deletePersona(req.params.id);
+    res.status(204).end();
   } catch (err) {
     next(err);
   }
