@@ -7,6 +7,7 @@ import watchlists from './watchlists.js';
 import personas from './personas.js';
 import forecast from './forecast.js';
 import signals from './signals.js';
+import version from './version.js';
 
 const router = Router();
 
@@ -14,6 +15,7 @@ const router = Router();
 router.use(health);   // GET /health
 router.use(quotes);   // GET /quotes
 router.use(reports);  // GET /defense-report
+router.use(version);  // GET /version
 
 // Prefixed (sub-router paths are relative):
 router.use('/portfolios', portfolios);

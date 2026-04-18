@@ -5,6 +5,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { buildCorsOptions } from './src/config/cors.js';
 import { apiLimiter } from './src/middleware/rateLimiter.js';
@@ -23,13 +24,46 @@ app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors(buildCorsOptions()));
 app.use('/api', apiLimiter);
 app.use(express.json({ limit: '10kb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+
+// Static asset serving with USE_LEGACY_SPA fallback (D-01 staged flip).
+// Default: serve frontend/dist/ (new React+Vite SPA).
+// USE_LEGACY_SPA=true: serve public/ (legacy pre-built bundle).
+const STATIC_DIR = process.env.USE_LEGACY_SPA === 'true'
+  ? path.join(__dirname, 'public')
+  : path.join(__dirname, 'frontend', 'dist');
+
+const STATIC_INDEX = path.join(STATIC_DIR, 'index.html');
+
+if (!fs.existsSync(STATIC_INDEX)) {
+  logger.warn(
+    { STATIC_DIR, USE_LEGACY_SPA: process.env.USE_LEGACY_SPA || 'false' },
+    'Static bundle not found — run `npm run build` or set USE_LEGACY_SPA=true to serve public/'
+  );
+}
+
+app.use(express.static(STATIC_DIR, {
+  setHeaders: (res, filePath) => {
+    // P-FE-5 cache-bust: index.html must not be cached (entry point that references hashed assets);
+    // /assets/* are content-hashed and safe to cache for a year.
+    if (filePath.endsWith('index.html')) {
+      res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+    } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+  }
+}));
 
 app.use('/api', apiRouter);
 
-app.get('*', (_req, res) =>
-  res.sendFile(path.join(__dirname, 'public', 'index.html'))
-);
+app.get('*', (_req, res) => {
+  if (!fs.existsSync(STATIC_INDEX)) {
+    return res.status(503).json({
+      error: 'Frontend not built',
+      hint: 'Run `npm run build` or start with USE_LEGACY_SPA=true'
+    });
+  }
+  res.sendFile(STATIC_INDEX);
+});
 
 app.use(notFoundHandler);
 app.use(errorHandler);
