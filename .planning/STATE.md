@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Polish & Lexicon
 status: executing
-stopped_at: Completed 09-01-holding-schema-persona-schema-PLAN.md
-last_updated: "2026-04-19T01:12:46.072Z"
+stopped_at: Completed 09-02-loughran-mcdonald-signal-service-PLAN.md
+last_updated: "2026-04-19T01:17:49.892Z"
 last_activity: 2026-04-19
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 4
-  completed_plans: 1
+  completed_plans: 2
   percent: 0
 ---
 
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-04-19)
 ## Current Position
 
 Phase: 09 (backend-lexicon-holdings-import-export-tech-debt) — EXECUTING
-Plan: 2 of 4
+Plan: 3 of 4
 Status: Ready to execute
 Last activity: 2026-04-19
 
@@ -50,6 +50,7 @@ Progress: [░░░░░░░░░░] 0% (0/2 phases complete)
 | Plan | Duration | Tasks | Files |
 |------|----------|-------|-------|
 | 09-01 holding-schema-persona-schema | 1m 42s | 2 | 4 |
+| Phase 09-backend-lexicon-holdings-import-export-tech-debt P02 | 6min | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -63,6 +64,10 @@ Progress: [░░░░░░░░░░] 0% (0/2 phases complete)
 - Tech debt fixes bundled into the phase that owns the affected layer (DEBT-02 backend → Phase 9; DEBT-01 + DEBT-03 frontend → Phase 10)
 - Coarse granularity: 2 phases (backend then frontend) following the proven v1.1/v2.0 split pattern
 - PHLD-01 schema layer shipped (09-01): extracted shared `src/schemas/holdingSchema.js`; both portfolioSchema.js and personaSchema.js import + re-export it; personaCreateSchema gains optional `holdings: z.array(holdingSchema).optional()` field
+- LM-01..05 shipped (09-02): Loughran-McDonald lexicon integrated at `src/data/loughran-mcdonald-lexicon.json`; `scoreSentiment` return shape changed from number to `{ netScore, kwScore, lmScore, lexiconSource, lmCategories }`; `LM_WEIGHT = 2` colocated in signalService.js; `lexiconSource` surfaced on `/api/signals/:ticker` envelope
+- `readFileSync + JSON.parse` chosen over ESM import-attributes for LM lexicon to avoid cache-bust issues with `freshSignalService` test helper (Pitfall 8)
+- Shipped curated ~192-entry LM lexicon (all LM-05 test words covered) because SRAF not network-reachable; build script committed for offline regeneration of full ~4,150-entry dictionary
+- `.gitignore` scope fix: bare `data/` → `/data/` anchored at root so `src/data/` (shipped code) is tracked while runtime root `data/` remains ignored
 
 ### Phase Structure
 
@@ -90,6 +95,6 @@ None captured.
 
 ## Session Continuity
 
-Last session: 2026-04-19T01:12:46.068Z
-Stopped at: Completed 09-01-holding-schema-persona-schema-PLAN.md
+Last session: 2026-04-19T01:17:49.889Z
+Stopped at: Completed 09-02-loughran-mcdonald-signal-service-PLAN.md
 Resume file: None

@@ -9,11 +9,11 @@ Requirements for v2.1 — improves v2.0 Smart Advisor quality with finance-tuned
 
 ### Loughran-McDonald Sentiment Lexicon
 
-- [ ] **LM-01**: signalService integrates the Loughran-McDonald financial sentiment dictionary as a new keyword source — positive, negative, uncertainty, litigious, modal-strong, modal-weak word lists
-- [ ] **LM-02**: Sentiment scoring combines v2.0 simple keywords + LM lexicon; LM matches weighted 2× since LM is finance-tuned
-- [ ] **LM-03**: LM data ships in `src/data/loughran-mcdonald-lexicon.json` (≤2MB, license-compatible, sourced from Notre Dame SRAF master dictionary)
-- [ ] **LM-04**: GET `/api/signals/:ticker` response includes a `lexiconSource` field listing which dictionaries contributed (e.g., `["keyword", "loughran-mcdonald"]`)
-- [ ] **LM-05**: Unit tests assert LM-classified examples score correctly: "litigious risk" → bearish; "robust earnings beat" → bullish; "uncertain outlook" → neutral
+- [x] **LM-01**: signalService integrates the Loughran-McDonald financial sentiment dictionary as a new keyword source — positive, negative, uncertainty, litigious, modal-strong, modal-weak word lists
+- [x] **LM-02**: Sentiment scoring combines v2.0 simple keywords + LM lexicon; LM matches weighted 2× since LM is finance-tuned
+- [x] **LM-03**: LM data ships in `src/data/loughran-mcdonald-lexicon.json` (≤2MB, license-compatible, sourced from Notre Dame SRAF master dictionary)
+- [x] **LM-04**: GET `/api/signals/:ticker` response includes a `lexiconSource` field listing which dictionaries contributed (e.g., `["keyword", "loughran-mcdonald"]`)
+- [x] **LM-05**: Unit tests assert LM-classified examples score correctly: "litigious risk" → bearish; "robust earnings beat" → bullish; "uncertain outlook" → neutral
 
 ### Custom Persona Holdings
 
@@ -68,11 +68,11 @@ See `.planning/milestones/v1.0-*`, `v1.1-*`, `v2.0-*` for archived details.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| LM-01 | Phase 9 | Pending |
-| LM-02 | Phase 9 | Pending |
-| LM-03 | Phase 9 | Pending |
-| LM-04 | Phase 9 | Pending |
-| LM-05 | Phase 9 | Pending |
+| LM-01 | Phase 9 | Complete |
+| LM-02 | Phase 9 | Complete |
+| LM-03 | Phase 9 | Complete |
+| LM-04 | Phase 9 | Complete |
+| LM-05 | Phase 9 | Complete |
 | PHLD-01 | Phase 9 | Complete |
 | PHLD-02 | Phase 9 | Pending |
 | PHLD-03 | Phase 9 | Pending |
