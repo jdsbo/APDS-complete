@@ -40,7 +40,12 @@ Real-time portfolio stress scoring from live market data — investors must see 
 
 ### Active
 
-(None — v2.0 shipped, ready for next milestone planning)
+- [ ] Loughran-McDonald sentiment lexicon (replace v2.0 keyword approach)
+- [ ] Custom persona holdings (extends v1.1 persona schema)
+- [ ] Persona import/export (JSON download/upload)
+- [ ] Wizard cache invalidation fix (INT-HIGH-1)
+- [ ] reportBuilder custom-persona holdings derivation (INT-MED-1)
+- [ ] Footer disclaimer DRY (INT-LOW-1)
 
 ### v2.0 Validated (Smart Advisor)
 
@@ -110,21 +115,22 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-## Current State
+## Current Milestone: v2.1 Polish & Lexicon
 
-**Shipped:** v1.0 (production hardening) + v1.1 (custom personas) + v2.0 (Smart Advisor — wizard, Monte Carlo, news signals, React frontend).
+**Goal:** Improve v2.0 Smart Advisor quality — replace v2.0's simple keyword-based sentiment with the research-validated Loughran-McDonald financial sentiment lexicon, ship deferred features (custom persona holdings, persona import/export), and close the 3 v2.0 audit findings.
 
-**Tech debt logged from v2.0 audit:**
-- INT-HIGH-1: Wizard commit doesn't invalidate usePersonas query — 5-line fix in v2.0.1
-- INT-MED-1: reportBuilder falls back to PRESET_HOLDINGS.retail for custom personas — ~20-line fix in v2.0.1
-- INT-LOW-1: Footer disclaimer copy duplication — 3-line cleanup
-- 8 legacy v1.x SPA E2E tests obsoleted by SPA flip
-- 7 pre-existing E2E contract drift failures from Phase 3/4
+**Target features:**
+- Loughran-McDonald sentiment lexicon for accurate finance-specific sentiment
+- Custom persona holdings (ticker+weight allocations on custom personas)
+- Persona import/export (JSON roundtrip)
+- Tech debt fixes (wizard cache invalidation, reportBuilder custom holdings, disclaimer DRY)
 
-**Next milestone candidates:**
-- v2.0.1: Polish release fixing the 3 v2.0 audit findings + cleaning up obsolete tests
-- v2.1: Loughran-McDonald sentiment lexicon, custom persona holdings UI, persona import/export
-- v3.0: Multi-user / authentication / database migration (would change PROJECT.md "single-user local dashboard" constraint)
+**Locked technical choices:**
+- Reuses all v2.0 infrastructure (frontend scaffold, apiClient, store, route split, services)
+- Loughran-McDonald: integrate as a new keyword source in signalService — keep existing keyword approach as fallback
+- Custom holdings: extend personaSchema with optional `holdings` field, follow portfolioSchema pattern
+- Import/export: 2 new endpoints (GET/POST /api/personas/export, /api/personas/import)
+- No new architectural changes — additive only
 
 ---
-*Last updated: 2026-04-19 after milestone v2.0 completion*
+*Last updated: 2026-04-19 after milestone v2.1 start*
