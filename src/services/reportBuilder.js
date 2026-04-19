@@ -5,6 +5,7 @@ import {
   buildRecovery, buildHistory, buildAnalogs, buildTopFactors,
 } from './stressEngine.js';
 import { buildInsights } from './insights.js';
+import { holdingsFromDeployConfig } from './holdingsDerivation.js';
 import { PERSONAS, PRESET_HOLDINGS } from '../config/constants.js';
 
 export async function buildReport(personaId = 'retail', overridePersona = null) {
@@ -21,6 +22,34 @@ export async function buildReport(personaId = 'retail', overridePersona = null) 
     { symbol: 'HYG', label: 'HYG', price: quotes['HYG']?.price ?? 0, changePercent: quotes['HYG']?.changePercent ?? 0 },
     { symbol: 'GLD', label: 'GLD', price: quotes['GLD']?.price ?? 0, changePercent: quotes['GLD']?.changePercent ?? 0 },
   ];
+
+  // PHLD-03 / DEBT-02 3-step precedence for holdings (closes INT-MED-1):
+  //   1. overridePersona.holdings (explicit custom allocation when set)
+  //   2. PRESET_HOLDINGS[personaId] — preset IDs only (retail/blackrock/jpm)
+  //   3. holdingsFromDeployConfig(persona.deployConfig) — deployConfig fallback
+  // Deliberately NO silent `?? PRESET_HOLDINGS.retail` for unknown IDs — the route
+  // layer rejects unknown persona IDs with 404 via resolvePersona, so the fallback
+  // chain never needs a sink for that case.
+  const resolvedPersona = overridePersona ?? PERSONAS[personaId] ?? null;
+  let holdings;
+  let holdingsSource;
+  if (resolvedPersona && Array.isArray(resolvedPersona.holdings) && resolvedPersona.holdings.length > 0) {
+    holdings = resolvedPersona.holdings;
+    holdingsSource = 'persona_holdings';
+  } else if (personaId in PERSONAS && PRESET_HOLDINGS[personaId]) {
+    holdings = PRESET_HOLDINGS[personaId];
+    holdingsSource = 'preset_holdings';
+  } else if (resolvedPersona?.deployConfig) {
+    holdings = holdingsFromDeployConfig(resolvedPersona.deployConfig);
+    holdingsSource = 'deploy_config_fallback';
+  } else {
+    // Defensive fallback: no resolvedPersona + non-preset ID.
+    // resolvePersona in reports.js rejects unknown IDs with 404, so this branch
+    // should be unreachable in production. Keep an empty array to avoid crashing
+    // the report shape during any unit test that bypasses the route.
+    holdings = [];
+    holdingsSource = 'deploy_config_fallback';
+  }
 
   return {
     timestamp: new Date().toISOString(),
@@ -56,7 +85,8 @@ export async function buildReport(personaId = 'retail', overridePersona = null) 
     stressHistory: buildHistory(score),
     recovery: buildRecovery(score),
 
-    holdings: PRESET_HOLDINGS[personaId] ?? PRESET_HOLDINGS.retail,
+    holdings,
+    holdingsSource,
     insights: buildInsights(),
 
     dataQuality: { isLive, cacheAge, dataSource, warnings },

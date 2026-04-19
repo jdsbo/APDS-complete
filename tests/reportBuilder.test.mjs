@@ -11,7 +11,7 @@ const EXPECTED_REPORT_KEYS = [
   'timestamp', 'persona', 'stressScore', 'regime', 'velocity', 'velocityReading',
   'actionTier', 'topFactors', 'portfolioImpact', 'severity', 'regimeTransitions',
   'tickers', 'marketData', 'signals', 'historicalAnalogs', 'stressHistory',
-  'recovery', 'holdings', 'insights', 'dataQuality',
+  'recovery', 'holdings', 'holdingsSource', 'insights', 'dataQuality',
 ];
 
 before(async () => {
@@ -111,18 +111,57 @@ describe('buildReport — overridePersona (Success Criterion #4)', () => {
     assert.equal(report.persona.name, 'OVERRIDDEN');
   });
 
-  it('holdings remain PRESET_HOLDINGS.retail for custom personas (scoped decision)', async () => {
+  it('DEBT-02: custom persona without explicit holdings uses deployConfig-derived holdings (NOT retail all-CASH fallback)', async () => {
     const custom = await createPersona({
-      name: 'Holdings Check Fund',
+      name: 'DEBT-02 Conservative',
       capital: 1e6,
-      riskTolerance: 'conservative',
+      riskTolerance: 'conservative', // → bondTarget 33 + goldTarget 10 + equityTarget 40 + cashTarget 12 + intlTarget 5
       investorType: 'retail',
     });
     const report = await buildReport(custom.id, custom);
-    // Custom persona has no preset holdings, so buildReport falls through to retail's cash template.
     assert.ok(Array.isArray(report.holdings));
-    // Retail holdings contain CASH at weight 1.0
-    assert.ok(report.holdings.some(h => h.ticker === 'CASH'), 'falls back to retail CASH-only template');
+    assert.equal(report.holdingsSource, 'deploy_config_fallback', 'holdingsSource label indicates deployConfig fallback');
+    const tickers = report.holdings.map(h => h.ticker);
+    assert.ok(tickers.includes('SPY'), 'SPY present from equityTarget + intlTarget');
+    assert.ok(tickers.includes('TLT'), 'TLT present from bondTarget');
+    assert.ok(report.holdings.length > 1, 'NOT the old single-CASH retail fallback');
+    // Weights still sum to 1.0 ± tolerance (holdingsFromDeployConfig normalises)
+    const sum = report.holdings.reduce((acc, h) => acc + h.weight, 0);
+    assert.ok(Math.abs(sum - 1.0) < 0.01, `deploy_config_fallback holdings sum to 1.0 (got ${sum})`);
+  });
+
+  it('PHLD-03: custom persona WITH explicit holdings uses persona.holdings directly', async () => {
+    const custom = await createPersona({
+      name: 'PHLD-03 Explicit',
+      capital: 1e6,
+      riskTolerance: 'moderate',
+      investorType: 'retail',
+      holdings: [{ ticker: 'SPY', weight: 0.7 }, { ticker: 'GLD', weight: 0.3 }],
+    });
+    const report = await buildReport(custom.id, custom);
+    assert.equal(report.holdingsSource, 'persona_holdings');
+    assert.equal(report.holdings.length, 2);
+    assert.equal(report.holdings[0].ticker, 'SPY');
+    assert.equal(report.holdings[0].weight, 0.7);
+    assert.equal(report.holdings[1].ticker, 'GLD');
+  });
+
+  it('preset blackrock still returns PRESET_HOLDINGS.blackrock (no regression)', async () => {
+    const report = await buildReport('blackrock');
+    assert.equal(report.holdingsSource, 'preset_holdings');
+    const tickers = report.holdings.map(h => h.ticker);
+    // blackrock preset contains SPY, QQQ, TLT, GLD, IWM, CASH
+    assert.ok(tickers.includes('SPY'));
+    assert.ok(tickers.includes('TLT'));
+    assert.ok(tickers.includes('GLD'));
+  });
+
+  it('preset retail still returns its all-CASH PRESET_HOLDINGS.retail (preset behaviour preserved)', async () => {
+    const report = await buildReport('retail');
+    assert.equal(report.holdingsSource, 'preset_holdings');
+    assert.equal(report.holdings.length, 1);
+    assert.equal(report.holdings[0].ticker, 'CASH');
+    assert.equal(report.holdings[0].weight, 1.0);
   });
 });
 
