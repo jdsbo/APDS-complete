@@ -2,12 +2,12 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Polish & Lexicon
-status: defining_requirements
-stopped_at: Milestone v2.1 started — defining requirements
-last_updated: "2026-04-19T01:00:00.000Z"
+status: ready_to_plan
+stopped_at: Roadmap created — ready to plan Phase 9
+last_updated: "2026-04-19T02:00:00.000Z"
 last_activity: 2026-04-19
 progress:
-  total_phases: 0
+  total_phases: 2
   completed_phases: 0
   total_plans: 0
   completed_plans: 0
@@ -25,12 +25,12 @@ See: .planning/PROJECT.md (updated 2026-04-19)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
+Phase: 9 — Backend — Lexicon, Holdings, Import/Export, Tech Debt (not started)
 Plan: —
-Status: Defining requirements
-Last activity: 2026-04-19 — Milestone v2.1 started
+Status: Ready to plan Phase 9
+Last activity: 2026-04-19 — v2.1 roadmap created (2 phases, 18 requirements mapped)
 
-Progress: [░░░░░░░░░░] 0%
+Progress: [░░░░░░░░░░] 0% (0/2 phases complete)
 
 ## Performance Metrics
 
@@ -38,6 +38,7 @@ Progress: [░░░░░░░░░░] 0%
 
 - Total plans completed: 21 (v1.0: 11 + v1.1: 4 + v2.0: 6)
 - v2.0 total: 17 tasks across 6 plans, ~2 days
+- Coarse-grained 2-phase pattern shipped v1.1 (11 reqs) and v2.0 (30 reqs) successfully
 
 **v2.1 Current Trend:**
 
@@ -48,16 +49,28 @@ Progress: [░░░░░░░░░░] 0%
 
 ### Decisions (v2.1)
 
-- Loughran-McDonald lexicon integrated as new keyword source (does not replace v2.0 keyword approach — both used; LM weighted higher)
+- Loughran-McDonald lexicon integrated as new keyword source (does not replace v2.0 keyword approach — both used; LM weighted 2× higher)
 - Custom holdings extends personaSchema with optional `holdings` field — same shape as portfolioSchema holdings (ticker, weight)
-- forecastService prefers `persona.holdings` over `holdingsFromDeployConfig` when present
+- forecastService and reportBuilder prefer `persona.holdings` over `holdingsFromDeployConfig` / `PRESET_HOLDINGS.retail` when present (closes INT-MED-1 root cause)
 - Import/export uses JSON; persona IDs stripped on import (regenerated as cp_*) to prevent cross-machine ID collision
-- Tech debt fixes bundled into appropriate phase
+- Import idempotent on name collision — duplicate names get "(imported)" suffix instead of being rejected
+- Tech debt fixes bundled into the phase that owns the affected layer (DEBT-02 backend → Phase 9; DEBT-01 + DEBT-03 frontend → Phase 10)
+- Coarse granularity: 2 phases (backend then frontend) following the proven v1.1/v2.0 split pattern
+
+### Phase Structure
+
+| Phase | Layer | Requirements | Count |
+|-------|-------|--------------|-------|
+| 9 | Backend | LM-01..05, PHLD-01..03, PIO-01..04, DEBT-02 | 13 |
+| 10 | Frontend | PHLD-04, PHLD-05, PIO-05, DEBT-01, DEBT-03 | 5 |
 
 ### Carried forward from v2.0
 
 - Phase 7-8 patterns: route split, /api/version cache headers, frontend Vitest+Playwright, design tokens, Zustand+TanStack Query state triad
-- Existing services unchanged: marketData, stressEngine, reportBuilder (will gain custom-holdings derivation), portfolioStore, personaStore, personaResolver, forecastService, newsService, signalService
+- Existing services unchanged: marketData, stressEngine, portfolioStore, personaStore, personaResolver, newsService
+- Services to extend: signalService (LM lexicon), personaSchema (holdings field), personaStore (holdings validation), forecastService (use persona.holdings), reportBuilder (DEBT-02 fix)
+- New backend artifacts: src/data/loughran-mcdonald-lexicon.json, GET/POST /api/personas/export + /import endpoints
+- New frontend artifacts: StepHoldings.jsx wizard step, HoldingsEditor component, Settings export/import controls
 
 ### Pending Todos
 
@@ -65,10 +78,11 @@ None captured.
 
 ### Blockers/Concerns
 
-- None currently.
+- LM-03 requires sourcing Loughran-McDonald master dictionary from Notre Dame SRAF (license-compatible, ≤2MB) — verify availability before Phase 9 implementation
+- Pre-existing E2E test contract drifts (rate-limit headers, 400→422) carried over from v1.x — not addressed in v2.1, tracked in v1.1 deferred-items
 
 ## Session Continuity
 
-Last session: 2026-04-19 — v2.0 shipped, v2.1 started
-Stopped at: Defining requirements for v2.1
-Resume file: None
+Last session: 2026-04-19 — v2.1 roadmap created
+Stopped at: Roadmap complete, ready for `/gsd:plan-phase 9`
+Resume file: .planning/ROADMAP.md

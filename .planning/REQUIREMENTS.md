@@ -68,28 +68,31 @@ See `.planning/milestones/v1.0-*`, `v1.1-*`, `v2.0-*` for archived details.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| LM-01 | TBD | Pending |
-| LM-02 | TBD | Pending |
-| LM-03 | TBD | Pending |
-| LM-04 | TBD | Pending |
-| LM-05 | TBD | Pending |
-| PHLD-01 | TBD | Pending |
-| PHLD-02 | TBD | Pending |
-| PHLD-03 | TBD | Pending |
-| PHLD-04 | TBD | Pending |
-| PHLD-05 | TBD | Pending |
-| PIO-01 | TBD | Pending |
-| PIO-02 | TBD | Pending |
-| PIO-03 | TBD | Pending |
-| PIO-04 | TBD | Pending |
-| PIO-05 | TBD | Pending |
-| DEBT-01 | TBD | Pending |
-| DEBT-02 | TBD | Pending |
-| DEBT-03 | TBD | Pending |
+| LM-01 | Phase 9 | Pending |
+| LM-02 | Phase 9 | Pending |
+| LM-03 | Phase 9 | Pending |
+| LM-04 | Phase 9 | Pending |
+| LM-05 | Phase 9 | Pending |
+| PHLD-01 | Phase 9 | Pending |
+| PHLD-02 | Phase 9 | Pending |
+| PHLD-03 | Phase 9 | Pending |
+| PHLD-04 | Phase 10 | Pending |
+| PHLD-05 | Phase 10 | Pending |
+| PIO-01 | Phase 9 | Pending |
+| PIO-02 | Phase 9 | Pending |
+| PIO-03 | Phase 9 | Pending |
+| PIO-04 | Phase 9 | Pending |
+| PIO-05 | Phase 10 | Pending |
+| DEBT-01 | Phase 10 | Pending |
+| DEBT-02 | Phase 9 | Pending |
+| DEBT-03 | Phase 10 | Pending |
 
 **Coverage:**
 - v2.1 requirements: 18 total
-- Mapped to phases: 0 (roadmapper will assign)
+- Mapped to phases: 18 / 18 (100%)
+- Phase 9 (backend): 13 reqs — LM-01..05, PHLD-01..03, PIO-01..04, DEBT-02
+- Phase 10 (frontend): 5 reqs — PHLD-04, PHLD-05, PIO-05, DEBT-01, DEBT-03
 
 ---
 *Requirements defined: 2026-04-19 for v2.1 Polish & Lexicon*
+*Traceability mapped: 2026-04-19 (roadmap created)*
