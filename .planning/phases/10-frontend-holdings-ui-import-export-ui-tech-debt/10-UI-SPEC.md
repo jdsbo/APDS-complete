@@ -62,6 +62,10 @@ Inherited from Phase 8 tokens (`frontend/src/styles/tokens.css`). 4px base, mult
 
 ## Typography
 
+**Inheritance note (locked decision):** Phase 10 INHERITS the full typography scale from Phase 8 without modification. The Phase 8 scale is canonical across the APDS dashboard and cannot be changed in a polish-milestone without breaking existing screens. CONTEXT.md § "Design System & Styling" explicitly locks this inheritance. The 5-size/3-weight scale documented below is the Phase 8 scale restated for reference — Phase 10 introduces ZERO new type sizes, weights, or line heights.
+
+Reference: `.planning/milestones/v2.0-phases/08-frontend-react-vite-wizard-dashboard-integration/08-CONTEXT.md` § "Design System & Styling"; `.planning/phases/10-frontend-holdings-ui-import-export-ui-tech-debt/10-CONTEXT.md` § "Design System & Styling".
+
 Inherited from Phase 8 (system font stack). No new type roles — Phase 10 uses existing roles only.
 
 | Role | Size | Weight | Line Height | Usage in Phase 10 |
@@ -81,6 +85,8 @@ Inherited from Phase 8 (system font stack). No new type roles — Phase 10 uses 
 ---
 
 ## Color
+
+**60/30/10 split:** Background 60% (`--bg-primary` + `--bg-secondary`) · Neutral 30% (`--text-primary` + `--text-muted` + `--border`) · Accent 10% (`--accent` + `--stress-calm` + `--stress-elevated` + `--destructive`).
 
 Inherited from Phase 8 palette (dark default + light toggle). No new hex values. Phase 10 resolves every color decision to an existing token.
 
@@ -141,7 +147,7 @@ Inherits Phase 8 tone rules (no exclamation marks, numbers comma-separated, tick
 | Wizard holdings step — skip customization | `Skip` (secondary variant) |
 | Wizard holdings step — back to preview | `Back` |
 | HoldingsEditor modal — commit change | `Save holdings` |
-| HoldingsEditor modal — cancel | `Cancel` |
+| HoldingsEditor modal — discard pending edits | `Discard changes` |
 | HoldingsEditor row — remove row | Icon-only button, `aria-label="Remove {ticker} row"` — no visible text |
 | HoldingsEditor — add new row | `+ Add holding` (ghost/secondary variant, full-width below last row) |
 | Settings — open editor for a persona | `Edit holdings` |
@@ -384,14 +390,14 @@ Every new or extended component below is fully specified for the executor. Any s
 │  Weights must sum to 1.00 to save changes, or clear all rows     │  ← Helper body
 │  to use the auto-derived allocation.                              │
 │                                                                   │
-│                          [ Cancel ]   [ Save holdings ]           │  ← Footer row
+│                  [ Discard changes ]   [ Save holdings ]          │  ← Footer row
 └──────────────────────────────────────────────────────────────────┘
 ```
 
 **Layout within Modal:**
 - Modal dimensions: inherits existing `.dialog` — `max-width: 480px, width: 100%, padding: var(--space-6)`. For the Edit holdings modal ONLY, widen to `max-width: 560px` to accommodate the 3-column row layout without crowding. Implementation: add `className` prop support to Modal OR add a new `size="wide"` prop. Prefer the prop approach for consistency.
 - Internal gap: `gap: var(--space-4)` between HoldingsEditor region and the helper caption, then `var(--space-5)` before the footer button row.
-- Footer button row: right-aligned flex with `gap: var(--space-3)`. Cancel secondary, Save primary.
+- Footer button row: right-aligned flex with `gap: var(--space-3)`. Discard changes secondary, Save primary.
 
 **Save button state matrix:**
 
@@ -400,7 +406,7 @@ Every new or extended component below is fully specified for the executor. Any s
 | Empty (`value.length === 0`) | Enabled — clicking sends `{holdings: null}` to clear the field |
 | In-tolerance (`value.length > 0 && valid sum`) | Enabled — clicking sends `{holdings: value}` |
 | Out-of-tolerance (`value.length > 0 && invalid sum`) | Disabled with `title="Adjust weights to sum to 1.00 or clear all rows."` |
-| Saving (PUT in flight) | `isLoading={true}` — shows Phase 8 Button spinner, Cancel also disabled |
+| Saving (PUT in flight) | `isLoading={true}` — shows Phase 8 Button spinner, Discard changes also disabled |
 | Error (4xx/5xx response) | Re-enabled; red banner shown at top of modal body; user can retry |
 
 **Error banner position:**
@@ -658,7 +664,7 @@ Load-bearing items the planner and executor must map to tasks. Each line has a t
 - [ ] Dimension 1 Copywriting: PASS (all CTAs verb+noun specific, empty states have next-action CTAs, error states describe problem + solution, disclaimer copy locked character-for-character, no urgency/exclamations)
 - [ ] Dimension 2 Visuals: PASS (component sketches for HoldingsEditor, StepHoldings, Edit Modal, Settings extensions, Import result; state matrices for HoldingsEditor and Modal variants)
 - [ ] Dimension 3 Color: PASS (zero new hex values, accent reserved list extended with Phase 10 surfaces, amber `--stress-elevated` rationale for validation states, WCAG AA re-verified on new surfaces)
-- [ ] Dimension 4 Typography: PASS (4 sizes used — h2/h3/body/label/caption/mono are role-not-sizes, all from Phase 8; 3 weights 400/500/600 unchanged)
+- [ ] Dimension 4 Typography: PASS (5 sizes inherited from Phase 8 scale (locked — no new sizes introduced by Phase 10); 3 weights 400/500/600 inherited from Phase 8 (locked — no new weights introduced by Phase 10))
 - [ ] Dimension 5 Spacing: PASS (all values resolve to `--space-1` through `--space-8` from Phase 8; no new tokens, no exceptions)
 - [ ] Dimension 6 Registry Safety: PASS (no third-party registries, no shadcn, no external component imports)
 
