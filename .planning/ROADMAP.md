@@ -75,7 +75,11 @@ Plans:
   3. Settings tab includes Export and Import persona buttons; Export downloads the JSON file, Import opens a file picker and shows an outcome modal summarizing imported / skipped / errors
   4. Completing the wizard immediately refreshes the dashboard persona list and hero metadata without requiring a page reload (queryClient invalidates the `personas` query on commit success)
   5. Footer renders the shared `<DisclaimerBanner variant="compact" />` component instead of inline text, so the disclaimer copy lives in one place
-**Plans**: TBD
+**Plans**: 3 plans
+Plans:
+- [ ] 10-01-disclaimer-footer-variant-PLAN.md — Add DisclaimerBanner footer variant + refactor Footer.jsx (DEBT-03)
+- [ ] 10-02-holdings-editor-wizard-step-debt-01-PLAN.md — Ship HoldingsEditor component + Wizard holdings step + WizardContainer cache invalidation (PHLD-04, DEBT-01)
+- [ ] 10-03-settings-edit-import-export-PLAN.md — Settings Edit Holdings modal + Export/Import UI (PHLD-05, PIO-05)
 **UI hint**: yes
 
 ## Progress
@@ -91,4 +95,4 @@ Plans:
 | 7. Backend — Forecast, Signals, Infrastructure | v2.0 | 3/3 | Complete | 2026-04-18 |
 | 8. Frontend — React+Vite, Wizard, Dashboard, Integration | v2.0 | 3/3 | Complete | 2026-04-19 |
 | 9. Backend — Lexicon, Holdings, Import/Export, Tech Debt | v2.1 | 0/4 | Planned | — |
-| 10. Frontend — Holdings UI, Import/Export UI, Tech Debt | v2.1 | 0/0 | Not started | — |
+| 10. Frontend — Holdings UI, Import/Export UI, Tech Debt | v2.1 | 0/3 | Planned | — |
