@@ -17,7 +17,7 @@ Requirements for v2.1 — improves v2.0 Smart Advisor quality with finance-tuned
 
 ### Custom Persona Holdings
 
-- [ ] **PHLD-01**: personaCreateSchema/personaUpdateSchema accept optional `holdings` field (array of `{ticker, weight}`); same shape as portfolioSchema; weights must sum to 1.0 ± 0.01 if provided
+- [x] **PHLD-01**: personaCreateSchema/personaUpdateSchema accept optional `holdings` field (array of `{ticker, weight}`); same shape as portfolioSchema; weights must sum to 1.0 ± 0.01 if provided
 - [ ] **PHLD-02**: When `persona.holdings` is present, forecastService uses them directly instead of `holdingsFromDeployConfig` fallback (closes INT-MED-1 root cause)
 - [ ] **PHLD-03**: When `persona.holdings` is present, `reportBuilder.holdings` returns them instead of falling back to `PRESET_HOLDINGS.retail` (closes INT-MED-1)
 - [ ] **PHLD-04**: Wizard preview offers an optional "Customize holdings" step before commit — user can edit ticker+weight allocations or accept default deployConfig-derived holdings
@@ -73,7 +73,7 @@ See `.planning/milestones/v1.0-*`, `v1.1-*`, `v2.0-*` for archived details.
 | LM-03 | Phase 9 | Pending |
 | LM-04 | Phase 9 | Pending |
 | LM-05 | Phase 9 | Pending |
-| PHLD-01 | Phase 9 | Pending |
+| PHLD-01 | Phase 9 | Complete |
 | PHLD-02 | Phase 9 | Pending |
 | PHLD-03 | Phase 9 | Pending |
 | PHLD-04 | Phase 10 | Pending |

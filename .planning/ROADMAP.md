@@ -58,7 +58,12 @@ See `.planning/milestones/v2.0-ROADMAP.md` for full details.
   3. GET `/api/defense-report?persona=cp_*` derives holdings from the custom persona's own `holdings` (when present) instead of falling back to `PRESET_HOLDINGS.retail` — Monte Carlo forecast and reportBuilder both honor the persona-specific allocations
   4. GET `/api/personas/export` downloads a JSON file (Content-Disposition attachment) containing all custom personas with presets excluded
   5. POST `/api/personas/import` ingests a previously exported JSON file, regenerates `cp_*` IDs, appends "(imported)" suffix on duplicate names, and returns a `{imported, skipped, errors}` summary on partial failure
-**Plans**: TBD
+**Plans**: 4 plans
+Plans:
+- [x] 09-01-holding-schema-persona-schema-PLAN.md — Extract shared `holdingSchema` and add optional `persona.holdings` field (PHLD-01 schema layer)
+- [ ] 09-02-loughran-mcdonald-signal-service-PLAN.md — Ship Loughran-McDonald lexicon JSON and integrate into `scoreSentiment`; surface `lexiconSource` on `/api/signals/:ticker` (LM-01..05)
+- [ ] 09-03-persona-holdings-service-debt-02-PLAN.md — Extend `personaStore` with holdings + sum validation, extract `holdingsDerivation`, fix `reportBuilder.js:59` 3-step precedence with atomic test rewrite (PHLD-01 service, PHLD-02, PHLD-03, DEBT-02)
+- [ ] 09-04-persona-import-export-PLAN.md — GET `/api/personas/export` + POST `/api/personas/import` with rate-limit, size-cap 200, partial-failure summary, name-collision suffixing, route mount order (PIO-01..04)
 
 ### Phase 10: Frontend — Holdings UI, Import/Export UI, Tech Debt
 **Goal**: Users can customize holdings during the wizard or via a Settings editor, export/import their custom personas through the UI, and see newly created personas immediately in the dashboard hero with a single source of truth for the disclaimer copy.
@@ -85,5 +90,5 @@ See `.planning/milestones/v2.0-ROADMAP.md` for full details.
 | 6. Routes + Preset Protection | v1.1 | 2/2 | Complete | 2026-04-18 |
 | 7. Backend — Forecast, Signals, Infrastructure | v2.0 | 3/3 | Complete | 2026-04-18 |
 | 8. Frontend — React+Vite, Wizard, Dashboard, Integration | v2.0 | 3/3 | Complete | 2026-04-19 |
-| 9. Backend — Lexicon, Holdings, Import/Export, Tech Debt | v2.1 | 0/0 | Not started | — |
+| 9. Backend — Lexicon, Holdings, Import/Export, Tech Debt | v2.1 | 0/4 | Planned | — |
 | 10. Frontend — Holdings UI, Import/Export UI, Tech Debt | v2.1 | 0/0 | Not started | — |
