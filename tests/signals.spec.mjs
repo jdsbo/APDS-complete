@@ -48,6 +48,7 @@ test.describe('GET /api/signals/:ticker — shape + validation', () => {
       articles: expect.any(Array),
       disclaimer: expect.stringMatching(/not investment advice/i),
       fetchedAt: expect.any(String),
+      lexiconSource: expect.any(Array),
     });
     if (body.signal !== 'unavailable' && body.articles.length > 0) {
       expect(body.articles.length).toBeLessThanOrEqual(5);
@@ -87,5 +88,16 @@ test.describe('GET /api/signals/:ticker — shape + validation', () => {
     const body = await res.json();
     expect(body.disclaimer).toBeDefined();
     expect(body.disclaimer).toMatch(/not investment advice/i);
+  });
+
+  test('LM-04: response envelope includes lexiconSource array', async ({ request }) => {
+    const res = await request.get(`${BASE}/api/signals/SPY`);
+    expect(res.status()).toBe(200);
+    const body = await res.json();
+    expect(Array.isArray(body.lexiconSource)).toBe(true);
+    // Every entry must be one of the allowed dictionary names
+    for (const src of body.lexiconSource) {
+      expect(src).toMatch(/^(keyword|loughran-mcdonald)$/);
+    }
   });
 });
