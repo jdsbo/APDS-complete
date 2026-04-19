@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { WIZARD_SCHEMA_VERSION } from '../pages/Wizard/lib/wizardSchema.js';
 
 /*
- * Frozen Zustand store contract for plans 08-02 + 08-03.
+ * Zustand store — slices for wizard, persona, and ui.
  *
  * Slices:
  *   - wizard: { draft, currentStep, visitedSteps, schemaVersion } — populated in 08-02
@@ -14,7 +15,12 @@ import { persist, createJSONStorage } from 'zustand/middleware';
  *   persona.activeId
  *   ui.theme
  *
- * NOT persisted: wizard.currentStep, wizard.visitedSteps, ui.activeTab (transient session state).
+ * NOT persisted: wizard.currentStep, wizard.visitedSteps, ui.activeTab
+ * (transient session state).
+ *
+ * Version constant: imported from pages/Wizard/lib/wizardSchema.js —
+ * single source of truth. BLOCKER 1 (plan 10-02) forbids any hardcoded
+ * literal `2` for the schema version in this file.
  */
 
 const STORAGE_KEY = 'apds-app-v1';
@@ -27,7 +33,7 @@ export const useAppStore = create(
         draft: null,
         currentStep: 0,
         visitedSteps: [],
-        schemaVersion: 1,
+        schemaVersion: WIZARD_SCHEMA_VERSION,
       },
       setWizardDraft: (draft) =>
         set((s) => ({ wizard: { ...s.wizard, draft } })),
@@ -66,7 +72,36 @@ export const useAppStore = create(
         persona: { activeId: s.persona.activeId },
         ui: { theme: s.ui.theme },
       }),
-      version: 1,
+      version: WIZARD_SCHEMA_VERSION,
+      /*
+       * v1 → v2 migration (PHLD-04, plan 10-02 BLOCKER 1 fix):
+       *
+       * v1 drafts predate the optional `answers.holdings` key AND the new
+       * step sequence (holdings appended after preview). Rather than try to
+       * transform them, we DISCARD v1 drafts on rehydrate so the resume
+       * modal cannot surface a partially-filled wizard that would be
+       * inconsistent with the v2 sequence. Other persisted slices
+       * (persona.activeId, ui.theme) survive unchanged.
+       *
+       * Immutability: always returns a NEW object (never mutates
+       * persistedState in place).
+       */
+      migrate: (persistedState, previousVersion) => {
+        if (
+          previousVersion < WIZARD_SCHEMA_VERSION &&
+          persistedState?.wizard?.draft
+        ) {
+          return {
+            ...persistedState,
+            wizard: {
+              ...persistedState.wizard,
+              draft: null,
+              schemaVersion: WIZARD_SCHEMA_VERSION,
+            },
+          };
+        }
+        return persistedState;
+      },
     }
   )
 );

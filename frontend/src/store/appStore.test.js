@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeEach } from 'vitest';
 import { useAppStore } from './appStore.js';
+import { WIZARD_SCHEMA_VERSION } from '../pages/Wizard/lib/wizardSchema.js';
 
 /*
  * Vitest unit tests for the Zustand store. Covers slice updates and
@@ -14,7 +15,12 @@ describe('useAppStore', () => {
     // Reset the store to its initial state between tests so persist writes from
     // previous tests do not leak into the current snapshot.
     useAppStore.setState({
-      wizard: { draft: null, currentStep: 0, visitedSteps: [], schemaVersion: 1 },
+      wizard: {
+        draft: null,
+        currentStep: 0,
+        visitedSteps: [],
+        schemaVersion: WIZARD_SCHEMA_VERSION,
+      },
       persona: { activeId: null },
       ui: { theme: 'dark', activeTab: 'forecast' },
     });
@@ -50,7 +56,7 @@ describe('useAppStore', () => {
     expect(draft).toBeNull();
     expect(currentStep).toBe(0);
     expect(visitedSteps).toEqual([]);
-    expect(schemaVersion).toBe(1);
+    expect(schemaVersion).toBe(WIZARD_SCHEMA_VERSION);
   });
 
   test('setActivePersona persists to localStorage', () => {

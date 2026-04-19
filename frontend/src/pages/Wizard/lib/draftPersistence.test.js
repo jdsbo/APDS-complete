@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { loadDraft, clearDraft, isResumableDraft, DRAFT_KEY } from './draftPersistence.js';
+import { WIZARD_SCHEMA_VERSION } from './wizardSchema.js';
 
 describe('draftPersistence', () => {
   beforeEach(() => {
@@ -17,8 +18,8 @@ describe('draftPersistence', () => {
 
   it('loadDraft returns null when wizard.draft is null', () => {
     const stored = {
-      state: { wizard: { draft: null, schemaVersion: 1 } },
-      version: 1,
+      state: { wizard: { draft: null, schemaVersion: WIZARD_SCHEMA_VERSION } },
+      version: WIZARD_SCHEMA_VERSION,
     };
     localStorage.setItem(DRAFT_KEY, JSON.stringify(stored));
     expect(loadDraft()).toBeNull();
@@ -29,10 +30,10 @@ describe('draftPersistence', () => {
       state: {
         wizard: {
           draft: { answers: { age: '30-44' } },
-          schemaVersion: 1,
+          schemaVersion: WIZARD_SCHEMA_VERSION,
         },
       },
-      version: 1,
+      version: WIZARD_SCHEMA_VERSION,
     };
     localStorage.setItem(DRAFT_KEY, JSON.stringify(stored));
     const draft = loadDraft();
@@ -44,7 +45,7 @@ describe('draftPersistence', () => {
       state: {
         wizard: { draft: { answers: { age: '30-44' } }, schemaVersion: 99 },
       },
-      version: 1,
+      version: WIZARD_SCHEMA_VERSION,
     };
     localStorage.setItem(DRAFT_KEY, JSON.stringify(stored));
     expect(loadDraft()).toBeNull();
@@ -60,11 +61,14 @@ describe('draftPersistence', () => {
   it('clearDraft sets draft to null while preserving rest of store', () => {
     const stored = {
       state: {
-        wizard: { draft: { answers: { age: '30-44' } }, schemaVersion: 1 },
+        wizard: {
+          draft: { answers: { age: '30-44' } },
+          schemaVersion: WIZARD_SCHEMA_VERSION,
+        },
         persona: { activeId: 'cp_xyz' },
         ui: { theme: 'light' },
       },
-      version: 1,
+      version: WIZARD_SCHEMA_VERSION,
     };
     localStorage.setItem(DRAFT_KEY, JSON.stringify(stored));
     clearDraft();
@@ -78,8 +82,10 @@ describe('draftPersistence', () => {
     expect(() => clearDraft()).not.toThrow();
   });
 
-  it('isResumableDraft true for schemaVersion=1 with answers wrapper', () => {
-    expect(isResumableDraft({ answers: { age: '30-44' }, schemaVersion: 1 })).toBe(true);
+  it('isResumableDraft true for current schemaVersion with answers wrapper', () => {
+    expect(
+      isResumableDraft({ answers: { age: '30-44' }, schemaVersion: WIZARD_SCHEMA_VERSION })
+    ).toBe(true);
   });
 
   it('isResumableDraft true for flat answers map (legacy shape)', () => {
@@ -87,7 +93,9 @@ describe('draftPersistence', () => {
   });
 
   it('isResumableDraft false for empty answers', () => {
-    expect(isResumableDraft({ answers: {}, schemaVersion: 1 })).toBe(false);
+    expect(
+      isResumableDraft({ answers: {}, schemaVersion: WIZARD_SCHEMA_VERSION })
+    ).toBe(false);
   });
 
   it('isResumableDraft false for null draft', () => {

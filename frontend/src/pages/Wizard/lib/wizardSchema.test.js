@@ -9,13 +9,14 @@ import {
   StepRetirementHorizonSchema,
   StepInvestorTypeSchema,
   StepExperienceSchema,
+  StepHoldingsSchema,
   WIZARD_SCHEMA_VERSION,
 } from './wizardSchema.js';
 import { computeStepSequence, BASE_STEPS } from './wizardSteps.js';
 
 describe('wizardSchema', () => {
-  it('WIZARD_SCHEMA_VERSION is 1', () => {
-    expect(WIZARD_SCHEMA_VERSION).toBe(1);
+  it('WIZARD_SCHEMA_VERSION is 2 (bumped for optional holdings answer — PHLD-04)', () => {
+    expect(WIZARD_SCHEMA_VERSION).toBe(2);
   });
 
   it('StepAgeSchema accepts valid age', () => {
@@ -131,14 +132,60 @@ describe('wizardSchema', () => {
   });
 });
 
+describe('StepHoldingsSchema', () => {
+  it('accepts missing holdings (optional)', () => {
+    expect(StepHoldingsSchema.safeParse({}).success).toBe(true);
+    expect(StepHoldingsSchema.safeParse({ holdings: undefined }).success).toBe(true);
+  });
+
+  it('accepts empty array (fallback semantics)', () => {
+    expect(StepHoldingsSchema.safeParse({ holdings: [] }).success).toBe(true);
+  });
+
+  it('accepts valid holdings', () => {
+    expect(
+      StepHoldingsSchema.safeParse({
+        holdings: [{ ticker: 'SPY', weight: 0.5 }, { ticker: 'TLT', weight: 0.5 }],
+      }).success
+    ).toBe(true);
+  });
+
+  it('rejects empty ticker', () => {
+    expect(
+      StepHoldingsSchema.safeParse({ holdings: [{ ticker: '', weight: 0.5 }] }).success
+    ).toBe(false);
+  });
+
+  it('rejects weight > 1', () => {
+    expect(
+      StepHoldingsSchema.safeParse({ holdings: [{ ticker: 'SPY', weight: 1.5 }] }).success
+    ).toBe(false);
+  });
+
+  it('rejects weight < 0', () => {
+    expect(
+      StepHoldingsSchema.safeParse({ holdings: [{ ticker: 'SPY', weight: -0.1 }] }).success
+    ).toBe(false);
+  });
+
+  it('rejects ticker longer than 10 chars', () => {
+    expect(
+      StepHoldingsSchema.safeParse({
+        holdings: [{ ticker: 'VERYLONGTICKER', weight: 1.0 }],
+      }).success
+    ).toBe(false);
+  });
+});
+
 describe('wizardSteps.computeStepSequence', () => {
-  it('returns 8 steps for age=30-44 (no retirement insertion)', () => {
+  it('returns 9 steps for age=30-44 (no retirement insertion; holdings appended)', () => {
     const steps = computeStepSequence({ age: '30-44' });
     expect(steps).toHaveLength(BASE_STEPS.length);
     expect(steps.find((s) => s.id === 'retirementHorizon')).toBeUndefined();
+    expect(steps.find((s) => s.id === 'holdings')).toBeDefined();
   });
 
-  it('returns 9 steps for age=18-29 with retirementHorizon between goal and investorType', () => {
+  it('returns 10 steps for age=18-29 with retirementHorizon inserted + holdings appended', () => {
     const steps = computeStepSequence({ age: '18-29' });
     expect(steps).toHaveLength(BASE_STEPS.length + 1);
     const ids = steps.map((s) => s.id);
@@ -149,13 +196,18 @@ describe('wizardSteps.computeStepSequence', () => {
     expect(investorIdx).toBe(rhIdx + 1);
   });
 
-  it('returns 8 steps when age is unanswered (defaults to BASE_STEPS)', () => {
+  it('returns BASE_STEPS length when age is unanswered (defaults to BASE_STEPS)', () => {
     const steps = computeStepSequence({});
     expect(steps).toHaveLength(BASE_STEPS.length);
   });
 
-  it('preview is the last step in both branches', () => {
-    expect(computeStepSequence({ age: '30-44' }).at(-1).id).toBe('preview');
-    expect(computeStepSequence({ age: '18-29' }).at(-1).id).toBe('preview');
+  it('holdings is the LAST step in both branches (after preview)', () => {
+    expect(computeStepSequence({ age: '30-44' }).at(-1).id).toBe('holdings');
+    expect(computeStepSequence({ age: '18-29' }).at(-1).id).toBe('holdings');
+  });
+
+  it('preview is the second-to-last step in both branches', () => {
+    expect(computeStepSequence({ age: '30-44' }).at(-2).id).toBe('preview');
+    expect(computeStepSequence({ age: '18-29' }).at(-2).id).toBe('preview');
   });
 });

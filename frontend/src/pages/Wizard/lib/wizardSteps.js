@@ -18,6 +18,9 @@ export const BASE_STEPS = [
   { id: 'investorType', schemaName: 'StepInvestorTypeSchema' },
   { id: 'experience', schemaName: 'StepExperienceSchema' },
   { id: 'preview', schemaName: null },
+  // PHLD-04: holdings step is always present in v2.1, placed AFTER preview.
+  // Users see the computed persona first, THEN optionally customize holdings.
+  { id: 'holdings', schemaName: 'StepHoldingsSchema' },
 ];
 
 /**

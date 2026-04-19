@@ -72,15 +72,36 @@ function deriveName({ goal, riskTolerance }) {
  *
  * Backend schema (src/schemas/personaSchema.js) requires:
  *   { name, capital, riskTolerance, investorType }
- * with optional `description`. Backend derives deployConfig server-side.
+ * with optional `description` AND optional `holdings` (Phase 9 PHLD-01).
+ * Backend derives deployConfig server-side.
+ *
+ * Name preference: if answers.name is a non-empty string it wins over the
+ * derived default. WizardPreview writes the edited name back via
+ * onAnswer('name', finalName) before advancing — this lets the commit body
+ * be built fresh by mapAnswersToPersona WITHOUT any intermediate stash
+ * (BLOCKER 2 — strictly immutable flow).
+ *
+ * Holdings pass-through: answers.holdings is conditionally spread when it
+ * is a non-null array, so Skip (which sets answers.holdings = undefined)
+ * results in an omitted key — backend fallback chain fires.
  *
  * @param {object} answers Wizard answer object
- * @returns {{ name: string, capital: number, riskTolerance: string, investorType: string }}
+ * @returns {{ name: string, capital: number, riskTolerance: string, investorType: string, holdings?: Array<{ticker:string, weight:number}> }}
  */
 export function mapAnswersToPersona(answers) {
   const riskTolerance = deriveRiskTolerance(answers);
   const investorType = deriveInvestorType(answers);
   const capital = deriveCapital(answers);
-  const name = deriveName({ goal: answers.goal, riskTolerance });
-  return { name, capital, riskTolerance, investorType };
+  const derivedName = deriveName({ goal: answers.goal, riskTolerance });
+  const name =
+    typeof answers.name === 'string' && answers.name.trim()
+      ? answers.name.trim()
+      : derivedName;
+  return {
+    name,
+    capital,
+    riskTolerance,
+    investorType,
+    ...(Array.isArray(answers.holdings) ? { holdings: answers.holdings } : {}),
+  };
 }

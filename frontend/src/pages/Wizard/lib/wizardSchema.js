@@ -8,7 +8,12 @@
 
 import { z } from 'zod';
 
-export const WIZARD_SCHEMA_VERSION = 1;
+/*
+ * Bumped 1 → 2 in Phase 10 plan 10-02 (PHLD-04 — optional holdings answer).
+ * Stale v1 drafts are discarded by Zustand persist `migrate` in appStore.js
+ * AND by loadDraft() in draftPersistence.js on rehydrate.
+ */
+export const WIZARD_SCHEMA_VERSION = 2;
 
 // ─── Per-step schemas ───────────────────────────────────────────────────────
 
@@ -65,6 +70,22 @@ export const StepInvestorTypeSchema = z.object({
 
 export const StepExperienceSchema = z.object({
   experience: z.enum(['none', 'some', 'extensive']),
+});
+
+// ─── StepHoldings (PHLD-04 — optional wizard customization) ─────────────────
+// Matches backend src/schemas/holdingSchema.js row shape exactly: ticker is a
+// non-empty string up to 10 chars; weight is in [0, 1]. The step-level shape
+// wraps the optional array so safeParse({}) and safeParse({holdings: [...]})
+// both succeed — the commit flow treats missing holdings as "use fallback".
+export const StepHoldingsSchema = z.object({
+  holdings: z
+    .array(
+      z.object({
+        ticker: z.string().min(1, 'Ticker is required').max(10, 'Ticker too long'),
+        weight: z.number().min(0, 'Weight must be >= 0').max(1, 'Weight must be <= 1'),
+      })
+    )
+    .optional(),
 });
 
 // ─── Master schema — all answers ────────────────────────────────────────────
