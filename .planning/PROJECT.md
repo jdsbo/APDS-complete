@@ -40,11 +40,18 @@ Real-time portfolio stress scoring from live market data — investors must see 
 
 ### Active
 
-- [ ] Investment strategy wizard (multi-step Q&A flow)
-- [ ] Monte Carlo growth timeline predictions (1/5/10/20 year horizons with confidence bands)
-- [ ] News-driven buy/sell signal detection (NewsAPI.org)
-- [ ] New React + Vite frontend (replaces pre-built SPA)
-- [ ] Wizard → Custom Persona creation integration
+(None — v2.0 shipped, ready for next milestone planning)
+
+### v2.0 Validated (Smart Advisor)
+
+- ✓ Investment strategy wizard with 7 questions + age branching + draft persistence — v2.0 Phase 8
+- ✓ Monte Carlo growth forecast with bootstrap joint-day sampling + P10/P50/P90 bands + 1/5/10/20y horizons — v2.0 Phase 7
+- ✓ News-driven buy/sell signals via NewsAPI.org with 30-min cache + 95/100 daily budget + fail-soft — v2.0 Phase 7
+- ✓ React 19 + Vite 8 frontend replacing pre-built SPA — v2.0 Phase 8
+- ✓ Hero+tabs dashboard with 5 tabs and lazy-loaded forecast chart — v2.0 Phase 8
+- ✓ /api/version endpoint + cache-busting + USE_LEGACY_SPA fallback — v2.0 Phase 8
+- ✓ Persistent "Not investment advice" disclaimer banner — v2.0 Phase 8
+- ✓ Backend route split (8 per-resource files) + per-route rate limiters — v2.0 Phase 7
 
 ### Out of Scope
 
@@ -103,23 +110,21 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-## Current Milestone: v2.0 Smart Advisor
+## Current State
 
-**Goal:** Transform APDS from a stress-monitoring dashboard into a guided investment advisor — users complete a wizard to get a personalized persona, see Monte Carlo growth projections for their portfolio, and receive news-driven buy/sell signals, all in a new React dashboard.
+**Shipped:** v1.0 (production hardening) + v1.1 (custom personas) + v2.0 (Smart Advisor — wizard, Monte Carlo, news signals, React frontend).
 
-**Target features:**
-- Investment strategy wizard (multi-step Q&A → custom persona)
-- Monte Carlo growth timeline (1/5/10/20 year with P10/P50/P90 bands)
-- News-driven buy/sell signals (NewsAPI.org + keyword/sentiment scoring per ticker)
-- All-in-one React + Vite frontend replacing pre-built SPA
-- Integration of wizard + persona + forecasting + signals into one UX
+**Tech debt logged from v2.0 audit:**
+- INT-HIGH-1: Wizard commit doesn't invalidate usePersonas query — 5-line fix in v2.0.1
+- INT-MED-1: reportBuilder falls back to PRESET_HOLDINGS.retail for custom personas — ~20-line fix in v2.0.1
+- INT-LOW-1: Footer disclaimer copy duplication — 3-line cleanup
+- 8 legacy v1.x SPA E2E tests obsoleted by SPA flip
+- 7 pre-existing E2E contract drift failures from Phase 3/4
 
-**Locked technical choices:**
-- Frontend: React 18+ with Vite, Recharts for timeline visualization
-- News: NewsAPI.org (free tier), requires NEWSAPI_KEY env var
-- Forecasting: Monte Carlo (1000 runs default, configurable via SIMULATION_RUNS)
-- Persistence: JSON files (no database migration)
-- Reuses: v1.1 persona store/resolver, v1.0 stress engine, market data cache
+**Next milestone candidates:**
+- v2.0.1: Polish release fixing the 3 v2.0 audit findings + cleaning up obsolete tests
+- v2.1: Loughran-McDonald sentiment lexicon, custom persona holdings UI, persona import/export
+- v3.0: Multi-user / authentication / database migration (would change PROJECT.md "single-user local dashboard" constraint)
 
 ---
-*Last updated: 2026-04-18 after milestone v2.0 start*
+*Last updated: 2026-04-19 after milestone v2.0 completion*
