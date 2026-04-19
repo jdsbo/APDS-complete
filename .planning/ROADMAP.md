@@ -78,7 +78,7 @@ Plans:
 **Plans**: 3 plans
 Plans:
 - [x] 10-01-disclaimer-footer-variant-PLAN.md — Add DisclaimerBanner footer variant + refactor Footer.jsx (DEBT-03)
-- [ ] 10-02-holdings-editor-wizard-step-debt-01-PLAN.md — Ship HoldingsEditor component + Wizard holdings step + WizardContainer cache invalidation (PHLD-04, DEBT-01)
+- [x] 10-02-holdings-editor-wizard-step-debt-01-PLAN.md — Ship HoldingsEditor component + Wizard holdings step + WizardContainer cache invalidation (PHLD-04, DEBT-01)
 - [ ] 10-03-settings-edit-import-export-PLAN.md — Settings Edit Holdings modal + Export/Import UI (PHLD-05, PIO-05)
 **UI hint**: yes
 
@@ -95,4 +95,4 @@ Plans:
 | 7. Backend — Forecast, Signals, Infrastructure | v2.0 | 3/3 | Complete | 2026-04-18 |
 | 8. Frontend — React+Vite, Wizard, Dashboard, Integration | v2.0 | 3/3 | Complete | 2026-04-19 |
 | 9. Backend — Lexicon, Holdings, Import/Export, Tech Debt | v2.1 | 0/4 | Planned | — |
-| 10. Frontend — Holdings UI, Import/Export UI, Tech Debt | v2.1 | 1/3 | In Progress|  |
+| 10. Frontend — Holdings UI, Import/Export UI, Tech Debt | v2.1 | 2/3 | In Progress|  |

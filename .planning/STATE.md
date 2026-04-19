@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Polish & Lexicon
 status: executing
-stopped_at: Completed 10-01-disclaimer-footer-variant-PLAN.md
-last_updated: "2026-04-19T02:55:20.416Z"
+stopped_at: Completed 10-02-holdings-editor-wizard-step-debt-01-PLAN.md
+last_updated: "2026-04-19T03:26:39.041Z"
 last_activity: 2026-04-19
 progress:
   total_phases: 2
   completed_phases: 1
   total_plans: 7
-  completed_plans: 5
+  completed_plans: 6
   percent: 0
 ---
 
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-04-19)
 ## Current Position
 
 Phase: 10 (frontend-holdings-ui-import-export-ui-tech-debt) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-04-19
 
@@ -54,6 +54,7 @@ Progress: [░░░░░░░░░░] 0% (0/2 phases complete)
 | Phase 09 P03 | 7m 38s | 5 tasks | 9 files |
 | Phase 09-backend-lexicon-holdings-import-export-tech-debt P04-persona-import-export | 8m 29s | 3 tasks | 8 files |
 | Phase 10-frontend-holdings-ui-import-export-ui-tech-debt P10-01-disclaimer-footer-variant | 3m 7s | 3 tasks | 5 files |
+| Phase 10-frontend-holdings-ui-import-export-ui-tech-debt P10-02-holdings-editor-wizard-step-debt-01 | 30m 24s | 3 tasks | 23 files |
 
 ## Accumulated Context
 
@@ -78,6 +79,12 @@ Progress: [░░░░░░░░░░] 0% (0/2 phases complete)
 - Body-parser deviation Rule 3 (09-04): 201-persona test payload (~18KB) tripped global 10KB express.json limit; fixed with route-level `express.json({ limit: '500kb' })` on /import PLUS conditional skip of global parser for /api/personas/import in server.js — preserves 10KB protection on all other endpoints
 - DEBT-03 shipped (10-01): added DisclaimerBanner `footer` variant (third variant, not a repurpose of `compact`) rendering exact string `Not investment advice. Consult a licensed financial advisor.`; Footer.jsx refactored to `<DisclaimerBanner variant="footer" />` with FOOTER_COPY constant deleted; new 5-case Vitest suite (`DisclaimerBanner.test.jsx`) + 8-test Playwright dashboard regression gate the character-for-character invariant; Task 3 (ROADMAP + REQUIREMENTS docs alignment) was a no-op because both files already said `variant="footer"` from prior milestone planning pass
 - Grep-count pedantry deviation Rule 3 (10-01): initial Footer.jsx JSDoc mentioned `<DisclaimerBanner variant="footer" />` as a JSX literal inside the comment, which made `grep -c 'DisclaimerBanner variant="footer"' Footer.jsx` return 2 instead of the acceptance-required 1; reworded comment to prose (`the DisclaimerBanner footer variant`) so grep counts the JSX usage exactly once
+- PHLD-04 + DEBT-01 shipped (10-02): new `<HoldingsEditor>` shared component in `frontend/src/components/HoldingsEditor/` (controlled, parallel-keys contract, crypto.randomUUID() row keys, 20-row cap, live amber/green/muted weight-sum readout); wizard gains a `holdings` step AFTER preview (BASE_STEPS appended, `StepHoldingsSchema` added); `holdingsFromDeployConfig` frontend mirror of backend `holdingsDerivation.js`; DEBT-01 fix: `useQueryClient().invalidateQueries({queryKey:['personas']})` fires in `WizardContainer.commitMutation.onSuccess` so the dashboard hero + Settings list refresh without page reload
+- BLOCKER 1 resolved (10-02): WIZARD_SCHEMA_VERSION bumped 1→2 atomically — `wizardSchema.js` owns the constant; `appStore.js` imports it and uses it for BOTH `persist({version: WIZARD_SCHEMA_VERSION})` AND the in-memory `wizard.schemaVersion` default; `migrate(persistedState, previousVersion)` is a REAL function that discards stale `wizard.draft` on v1→v2 rehydrate (not a no-op); zero hardcoded literal `2` anywhere in the codebase (grep-verified)
+- BLOCKER 2 resolved (10-02): commit flow rewired without any stash or mutation — `WizardPreview`'s primary button relabeled "Create persona" → "Next" and writes the edited name back via `onAnswer('name', finalName)` (a regular answer key); `StepHoldings` is the commit point via `onCommit({skipHoldings})` intent flag; `WizardContainer` builds the commit body immutably via `mapAnswersToPersona(skipHoldings ? {...answers, holdings: undefined} : answers)` at call time; zero `__previewBody` stash anywhere, zero `delete body.x` anywhere (grep-verified)
+- State-batching race fix deviation Rule 3 (10-02): initial Skip handler called `onAnswer('holdings', undefined)` then `onCommit()`; React's async setAnswers meant the commit fired with stale `answers` still containing holdings. Replaced with explicit `{skipHoldings: boolean}` intent flag the container interprets immutably — preserves BLOCKER 2 invariants without any state round-trip
+- Floating-point epsilon deviation Rule 1 (10-02): `Math.abs(0.99 - 1.0)` evaluates to 0.01000…009 in IEEE-754, exceeding the 0.01 tolerance at the exact boundary. Added 1e-9 epsilon inside `isWeightSumValid` to absorb representation error without widening tolerance to callers
+- Dashboard spec flakiness (pre-existing, 10-02 not regression): 2 tests in `tests/dashboard.spec.mjs` fail on `aria-selected='true'` for the Forecast tab in full-suite runs. Reproduces against the pre-Task-2 `appStore.js` baseline (no migrate, `version: 1`), proving it's unrelated to PHLD-04 / DEBT-01. All 11 wizard + holdings E2E tests pass; all 116 Vitest unit tests pass. Deferred to v2.1 follow-up (likely a React 19 concurrent-mode + Zustand rehydrate timing issue in the test's `beforeEach page.reload()` sequence)
 
 ### Phase Structure
 
@@ -105,6 +112,6 @@ None captured.
 
 ## Session Continuity
 
-Last session: 2026-04-19T02:55:20.413Z
-Stopped at: Completed 10-01-disclaimer-footer-variant-PLAN.md
+Last session: 2026-04-19T03:26:39.038Z
+Stopped at: Completed 10-02-holdings-editor-wizard-step-debt-01-PLAN.md
 Resume file: None
