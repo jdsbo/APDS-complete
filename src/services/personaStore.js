@@ -81,6 +81,23 @@ function assertUniqueName(all, name, excludeId = null) {
   }
 }
 
+// PHLD-01 (Phase 9): Service-level weight-sum validation. Schema layer accepts
+// optional holdings; this check rejects sums outside 1.0 ± 0.01 tolerance.
+// Empty arrays fail too (sum = 0). Absent field (undefined/null) is allowed —
+// the absent-field case means "use fallback chain" in forecast/report.
+function assertValidHoldingsSum(holdings) {
+  if (holdings === undefined || holdings === null) return; // absent = use fallback chain
+  if (!Array.isArray(holdings)) {
+    throw new ValidationError('holdings must be an array');
+  }
+  const sum = holdings.reduce((acc, h) => acc + (Number(h?.weight) || 0), 0);
+  if (Math.abs(sum - 1.0) > 0.01) {
+    throw new ValidationError(
+      `Holdings weights must sum to 1.0 ± 0.01 (got ${sum.toFixed(4)})`
+    );
+  }
+}
+
 // ─── CRUD ────────────────────────────────────────────────────────────────────
 
 export async function getPersonas() {
@@ -92,9 +109,11 @@ export async function getPersona(id) {
   return all.find(p => p.id === id) ?? null;
 }
 
-export async function createPersona({ name, capital, riskTolerance, investorType, description }) {
+export async function createPersona({ name, capital, riskTolerance, investorType, description, holdings }) {
   const all = await getPersonas();
   assertUniqueName(all, name);
+  // PHLD-01: weight-sum validation at service layer (shape validated by Zod schema).
+  assertValidHoldingsSum(holdings);
 
   const id = `cp_${randomUUID()}`;
   // Defense-in-depth: randomUUID-derived IDs cannot collide with preset keys,
@@ -111,6 +130,8 @@ export async function createPersona({ name, capital, riskTolerance, investorType
     riskTolerance,
     description: description ?? '',
     deployConfig: cloneDeployConfig(riskTolerance),
+    // PHLD-01: include holdings only when explicitly provided. Absent = use fallback chain.
+    ...(holdings !== undefined ? { holdings } : {}),
     createdAt: now,
     updatedAt: now,
   };
@@ -130,12 +151,28 @@ export async function updatePersona(id, patch) {
     assertUniqueName(all, patch.name, id);
   }
 
+  // PHLD-01: weight-sum validation when holdings patched to a non-null value.
+  // null means "clear field back to fallback chain" — skip the sum check.
+  if (patch.holdings !== undefined && patch.holdings !== null) {
+    assertValidHoldingsSum(patch.holdings);
+  }
+
   const existing = all[idx];
   const newRiskTolerance = patch.riskTolerance ?? existing.riskTolerance;
   const newCapital = patch.capital ?? existing.capital;
 
+  // PHLD-01: Build merged persona WITHOUT the existing holdings key by default,
+  // then conditionally re-add it. This lets `patch.holdings === null` cleanly
+  // remove the field from the persisted record (JSON.stringify drops undefined
+  // keys, so we never include a holdings key in the null-clear path).
+  const { holdings: existingHoldings, ...existingWithoutHoldings } = existing;
+  const shouldClearHoldings = patch.holdings === null;
+  const nextHoldings = patch.holdings !== undefined
+    ? (shouldClearHoldings ? undefined : patch.holdings)
+    : existingHoldings;
+
   const updatedPersona = {
-    ...existing,
+    ...existingWithoutHoldings,
     ...(patch.name !== undefined ? { name: patch.name.trim() } : {}),
     ...(patch.capital !== undefined ? { capital: patch.capital, capitalLabel: formatCapitalLabel(newCapital) } : {}),
     ...(patch.investorType !== undefined ? { investorType: patch.investorType } : {}),
@@ -143,6 +180,7 @@ export async function updatePersona(id, patch) {
       ? { riskTolerance: newRiskTolerance, deployConfig: cloneDeployConfig(newRiskTolerance) }
       : {}),
     ...(patch.description !== undefined ? { description: patch.description } : {}),
+    ...(nextHoldings !== undefined ? { holdings: nextHoldings } : {}),
     updatedAt: new Date().toISOString(),
   };
 
