@@ -97,12 +97,18 @@ router.get('/persona/:personaId', async (req, res, next) => {
     const { horizon, seed, runs } = parseOrThrow(forecastQuerySchema, req.query);
     const persona = await resolvePersona(req.params.personaId);
 
-    // W-5: If preset holdings are all-CASH (retail) OR undefined (custom personas),
-    // derive holdings from deployConfig so the forecast is not flat.
+    // PHLD-02 / DEBT-02 3-step precedence:
+    //   1. persona.holdings (explicit custom allocation)
+    //   2. PRESET_HOLDINGS[id] when non-all-CASH (preset personas)
+    //   3. holdingsFromDeployConfig(persona.deployConfig) fallback
+    //      (retail all-CASH + custom personas without explicit holdings)
     const preset = PRESET_HOLDINGS[persona.id];
     let holdings;
     let holdingsSource;
-    if (preset && !isAllCash(preset)) {
+    if (Array.isArray(persona.holdings) && persona.holdings.length > 0) {
+      holdings = persona.holdings;
+      holdingsSource = 'persona_holdings';
+    } else if (preset && !isAllCash(preset)) {
       holdings = preset;
       holdingsSource = 'preset_holdings';
     } else {
