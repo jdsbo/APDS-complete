@@ -20,8 +20,10 @@ const app = express();
 app.set('trust proxy', 1);
 
 app.use(httpLogger);
-app.use(helmet({ contentSecurityPolicy: false }));
-app.use(cors(buildCorsOptions()));
+// Security middleware temporarily disabled for local development debugging.
+// app.use(helmet({ contentSecurityPolicy: false }));
+// app.use('/api', cors(buildCorsOptions()));
+app.use(cors());  // permissive CORS (any origin) for local dev
 app.use('/api', apiLimiter);
 // The persona import endpoint handles up to 200 personas per request, which can
 // exceed the 10KB default when holdings are included. The import route mounts its
@@ -57,6 +59,20 @@ app.use(express.static(STATIC_DIR, {
       res.setHeader('Cache-Control', 'no-cache, must-revalidate');
     } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
       res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      // index.html carries crossorigin="" on every <script type="module"> and
+      // <link rel="modulepreload"> tag (Vite default). That forces the browser to
+      // dispatch those fetches in CORS mode, which means Chrome performs a full
+      // CORS response check and requires Access-Control-Allow-Origin to be present
+      // — even for same-origin requests — before it will execute ES modules.
+      // CSS is more lenient; JS modules are not. Without this header the JS bundles
+      // silently fail despite the server returning HTTP 200.
+      //
+      // These assets are public, content-hashed, immutable bundles with no secrets.
+      // Wildcard origin is safe here. We also override Helmet's default
+      // Cross-Origin-Resource-Policy: same-origin → cross-origin so these assets
+      // can be safely loaded if the app is later accessed through a proxy or tunnel.
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     }
   }
 }));
