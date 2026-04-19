@@ -21,3 +21,14 @@
   color: var(--text-muted);
   margin: var(--space-2) 0 0 0;
 }
+
+/*
+ * .footer — DEBT-03 variant for the dashboard footer.
+ * Byte-for-byte match to the former Footer.module.css `.footer p` rule:
+ * no top margin (footer wrapper owns layout), muted caption typography.
+ */
+.footer {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin: 0;
+}
