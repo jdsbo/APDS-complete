@@ -23,7 +23,15 @@ app.use(httpLogger);
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors(buildCorsOptions()));
 app.use('/api', apiLimiter);
-app.use(express.json({ limit: '10kb' }));
+// The persona import endpoint handles up to 200 personas per request, which can
+// exceed the 10KB default when holdings are included. The import route mounts its
+// own express.json({ limit: '500kb' }) — skip global parsing there so the larger
+// route-level parser wins.
+const defaultJsonParser = express.json({ limit: '10kb' });
+app.use((req, res, next) => {
+  if (req.method === 'POST' && req.path === '/api/personas/import') return next();
+  return defaultJsonParser(req, res, next);
+});
 
 // Static asset serving with USE_LEGACY_SPA fallback (D-01 staged flip).
 // Default: serve frontend/dist/ (new React+Vite SPA).

@@ -8,7 +8,7 @@
 // src/routes/index.js; otherwise GET /api/personas/export would be captured by the
 // existing GET /:id handler and returned as 404 (see 09-RESEARCH Pitfall 2).
 
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { importLimiter } from '../middleware/rateLimiter.js';
 import { importBodySchema, stripServerGeneratedFields, resolveUniqueName } from '../schemas/personaImportSchema.js';
 import { personaCreateSchema } from '../schemas/personaSchema.js';
@@ -18,6 +18,13 @@ import { parseOrThrow } from './helpers.js';
 const router = Router();
 
 const MAX_IMPORT_SIZE = 200; // 09-CONTEXT.md size limit
+
+// Route-level JSON parser override. The global server.js limit is 10KB (protects
+// most endpoints against abuse), but an import envelope of 200 personas — each
+// potentially carrying a holdings array — can reach ~400KB. This override lets
+// the handler's MAX_IMPORT_SIZE check emit a clean 413 IMPORT_TOO_LARGE rather
+// than body-parser's generic PayloadTooLargeError.
+const importJsonParser = express.json({ limit: '500kb' });
 
 // ─── GET /api/personas/export (PIO-01) ───────────────────────────────────────
 router.get('/export', async (_req, res, next) => {
@@ -39,7 +46,7 @@ router.get('/export', async (_req, res, next) => {
 });
 
 // ─── POST /api/personas/import (PIO-02/03/04) ────────────────────────────────
-router.post('/import', importLimiter, async (req, res, next) => {
+router.post('/import', importJsonParser, importLimiter, async (req, res, next) => {
   try {
     // Envelope-level validation — accepts either { personas: [...] } or bare [...]
     const parsed = parseOrThrow(importBodySchema, req.body);

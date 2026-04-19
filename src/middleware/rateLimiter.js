@@ -38,10 +38,13 @@ export const forecastLimiter = rateLimit({
 
 // Persona import limiter — import is expensive (up to 200 personas × disk I/O).
 // 5 imports / minute per IP.
+// E2E suite sends >5 import requests from the same IP within a minute; NODE_ENV=test
+// bypass mirrors the existing NODE_ENV-aware patterns in errorHandler.js and cors.js.
 export const importLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 5,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test',
   message: { status: 429, message: 'Import throttled — try again in a minute.', code: 'RATE_LIMITED' },
 });
