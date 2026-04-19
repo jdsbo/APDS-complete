@@ -289,3 +289,68 @@ test.describe('API: DELETE /api/personas/:id', () => {
     expect(body.code).toBe('PRESET_IMMUTABLE');
   });
 });
+
+// ─── Holdings on Custom Personas (PHLD-01 E2E) ───────────────────────────────
+
+test.describe('API: Holdings on custom personas (PHLD-01 end-to-end)', () => {
+  test('POST with valid holdings (sum 1.0) returns 201 with holdings array', async ({ request }) => {
+    const res = await request.post(`${BASE}/api/personas`, {
+      data: {
+        name: `E2E H-Create ${runId}`,
+        capital: 1_000_000,
+        riskTolerance: 'moderate',
+        investorType: 'retail',
+        holdings: [{ ticker: 'SPY', weight: 0.6 }, { ticker: 'TLT', weight: 0.4 }],
+      },
+    });
+    expect(res.status()).toBe(201);
+    const body = await res.json();
+    try {
+      expect(Array.isArray(body.holdings)).toBe(true);
+      expect(body.holdings.length).toBe(2);
+      expect(body.holdings[0].ticker).toBe('SPY');
+    } finally {
+      await safeDelete(request, body.id);
+    }
+  });
+
+  test('POST with holdings sum != 1.0 returns 422 VALIDATION_ERROR', async ({ request }) => {
+    const res = await request.post(`${BASE}/api/personas`, {
+      data: {
+        name: `E2E H-BadSum ${runId}`,
+        capital: 1_000_000,
+        riskTolerance: 'moderate',
+        investorType: 'retail',
+        holdings: [{ ticker: 'SPY', weight: 0.5 }, { ticker: 'TLT', weight: 0.4 }],
+      },
+    });
+    expect(res.status()).toBe(422);
+    const body = await res.json();
+    expect(body.code).toBe('VALIDATION_ERROR');
+    expect(body.message).toMatch(/1\.0/);
+  });
+
+  test('PUT with holdings: null clears field; subsequent GET has no holdings key', async ({ request }) => {
+    const createRes = await request.post(`${BASE}/api/personas`, {
+      data: {
+        name: `E2E H-Clear ${runId}`,
+        capital: 1_000_000,
+        riskTolerance: 'moderate',
+        investorType: 'retail',
+        holdings: [{ ticker: 'SPY', weight: 1.0 }],
+      },
+    });
+    const created = await createRes.json();
+    try {
+      const putRes = await request.put(`${BASE}/api/personas/${created.id}`, {
+        data: { holdings: null },
+      });
+      expect(putRes.status()).toBe(200);
+      const getRes = await request.get(`${BASE}/api/personas/${created.id}`);
+      const body = await getRes.json();
+      expect(body.holdings).toBeUndefined();
+    } finally {
+      await safeDelete(request, created.id);
+    }
+  });
+});

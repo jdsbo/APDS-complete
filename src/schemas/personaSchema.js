@@ -3,10 +3,11 @@
 // Name uniqueness and preset-ID collision are service-layer business rules — not here.
 // Weight-sum validation on `holdings` lives in personaStore (service layer).
 //
-// PHLD-01: `holdings` is OPTIONAL. Absent = "use fallback chain" (deployConfig-derived
-// in forecast/report). An explicit empty array `[]` is NOT accepted at the schema layer
-// here, but the 1-or-more constraint is enforced by the service-level weight-sum check
-// (which rejects sum !== 1.0 ± 0.01 — an empty array has sum 0).
+// PHLD-01: `holdings` is OPTIONAL on create (absent = "use fallback chain"). On
+// PATCH (personaUpdateSchema), `holdings` additionally accepts `null` to clear
+// the field back to the fallback chain — see 09-CONTEXT.md "personaStore CRUD"
+// and Plan 09-03 Task 5 E2E-C which requires PUT { holdings: null } → 200.
+// Empty-array `[]` is NOT accepted by the service-level weight-sum check (sum 0).
 
 import { z } from 'zod';
 import { holdingSchema } from './holdingSchema.js';
@@ -27,4 +28,10 @@ export const personaCreateSchema = z.object({
   holdings: z.array(holdingSchema).optional(),
 });
 
-export const personaUpdateSchema = personaCreateSchema.partial();
+// PATCH schema: all fields optional; holdings additionally nullable so callers
+// can clear the field via { holdings: null }. The personaStore updatePersona
+// service interprets `null` as "remove the persisted holdings key entirely"
+// (see src/services/personaStore.js).
+export const personaUpdateSchema = personaCreateSchema.partial().extend({
+  holdings: z.array(holdingSchema).nullable().optional(),
+});
