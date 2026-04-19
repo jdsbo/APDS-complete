@@ -35,3 +35,13 @@ export const forecastLimiter = rateLimit({
   legacyHeaders: false,
   message: { status: 429, message: 'Forecast request throttled — try again shortly.', code: 'RATE_LIMITED' },
 });
+
+// Persona import limiter — import is expensive (up to 200 personas × disk I/O).
+// 5 imports / minute per IP.
+export const importLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { status: 429, message: 'Import throttled — try again in a minute.', code: 'RATE_LIMITED' },
+});

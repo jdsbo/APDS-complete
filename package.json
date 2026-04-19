@@ -11,7 +11,7 @@
     "build": "cd frontend && npm run build",
     "preview": "cd frontend && npm run preview",
     "postinstall": "cd frontend && npm install --no-audit --no-fund",
-    "test:unit": "node --test tests/schemas.test.mjs tests/stress.test.mjs tests/portfolioStore.test.mjs tests/personaStore.test.mjs tests/personaResolver.test.mjs tests/reportBuilder.test.mjs tests/env.test.mjs tests/rateLimiter.test.mjs tests/historicalCache.test.mjs tests/forecastSchema.test.mjs tests/forecastService.test.mjs tests/newsService.test.mjs tests/signalsSchema.test.mjs tests/signalService.test.mjs tests/lmLexicon.test.mjs tests/version.test.mjs",
+    "test:unit": "node --test tests/schemas.test.mjs tests/stress.test.mjs tests/portfolioStore.test.mjs tests/personaStore.test.mjs tests/personaResolver.test.mjs tests/reportBuilder.test.mjs tests/env.test.mjs tests/rateLimiter.test.mjs tests/historicalCache.test.mjs tests/forecastSchema.test.mjs tests/forecastService.test.mjs tests/newsService.test.mjs tests/signalsSchema.test.mjs tests/signalService.test.mjs tests/lmLexicon.test.mjs tests/personaImportExport.test.mjs tests/version.test.mjs",
     "test:e2e": "npx playwright test",
     "test:frontend": "cd frontend && npm test",
     "test": "npm run test:unit && npm run test:e2e"
