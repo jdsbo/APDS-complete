@@ -2,7 +2,7 @@
 node_modules/
 
 # Runtime data (portfolios/watchlists/personas/historical-cache)
-data/
+/data/
 
 # Playwright test artifacts
 test-results/
