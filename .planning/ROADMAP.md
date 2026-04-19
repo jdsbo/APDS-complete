@@ -62,7 +62,7 @@ See `.planning/milestones/v2.0-ROADMAP.md` for full details.
 Plans:
 - [x] 09-01-holding-schema-persona-schema-PLAN.md — Extract shared `holdingSchema` and add optional `persona.holdings` field (PHLD-01 schema layer)
 - [x] 09-02-loughran-mcdonald-signal-service-PLAN.md — Ship Loughran-McDonald lexicon JSON and integrate into `scoreSentiment`; surface `lexiconSource` on `/api/signals/:ticker` (LM-01..05)
-- [ ] 09-03-persona-holdings-service-debt-02-PLAN.md — Extend `personaStore` with holdings + sum validation, extract `holdingsDerivation`, fix `reportBuilder.js:59` 3-step precedence with atomic test rewrite (PHLD-01 service, PHLD-02, PHLD-03, DEBT-02)
+- [x] 09-03-persona-holdings-service-debt-02-PLAN.md — Extend `personaStore` with holdings + sum validation, extract `holdingsDerivation`, fix `reportBuilder.js:59` 3-step precedence with atomic test rewrite (PHLD-01 service, PHLD-02, PHLD-03, DEBT-02)
 - [ ] 09-04-persona-import-export-PLAN.md — GET `/api/personas/export` + POST `/api/personas/import` with rate-limit, size-cap 200, partial-failure summary, name-collision suffixing, route mount order (PIO-01..04)
 
 ### Phase 10: Frontend — Holdings UI, Import/Export UI, Tech Debt

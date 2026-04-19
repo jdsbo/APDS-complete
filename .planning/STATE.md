@@ -3,14 +3,14 @@ gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Polish & Lexicon
 status: executing
-stopped_at: Completed 09-02-loughran-mcdonald-signal-service-PLAN.md
-last_updated: "2026-04-19T01:17:49.892Z"
+stopped_at: Completed 09-03-persona-holdings-service-debt-02-PLAN.md
+last_updated: "2026-04-19T01:29:08.155Z"
 last_activity: 2026-04-19
 progress:
   total_phases: 2
   completed_phases: 0
   total_plans: 4
-  completed_plans: 2
+  completed_plans: 3
   percent: 0
 ---
 
@@ -26,7 +26,7 @@ See: .planning/PROJECT.md (updated 2026-04-19)
 ## Current Position
 
 Phase: 09 (backend-lexicon-holdings-import-export-tech-debt) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
 Last activity: 2026-04-19
 
@@ -51,6 +51,7 @@ Progress: [░░░░░░░░░░] 0% (0/2 phases complete)
 |------|----------|-------|-------|
 | 09-01 holding-schema-persona-schema | 1m 42s | 2 | 4 |
 | Phase 09-backend-lexicon-holdings-import-export-tech-debt P02 | 6min | 3 tasks | 8 files |
+| Phase 09 P03 | 7m 38s | 5 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -68,6 +69,8 @@ Progress: [░░░░░░░░░░] 0% (0/2 phases complete)
 - `readFileSync + JSON.parse` chosen over ESM import-attributes for LM lexicon to avoid cache-bust issues with `freshSignalService` test helper (Pitfall 8)
 - Shipped curated ~192-entry LM lexicon (all LM-05 test words covered) because SRAF not network-reachable; build script committed for offline regeneration of full ~4,150-entry dictionary
 - `.gitignore` scope fix: bare `data/` → `/data/` anchored at root so `src/data/` (shipped code) is tracked while runtime root `data/` remains ignored
+- PHLD-01/02/03 + DEBT-02 shipped (09-03): extracted shared `src/services/holdingsDerivation.js`; personaStore accepts + persists optional `holdings` with 1.0 ± 0.01 weight-sum validation; PATCH `holdings: null` clears the field via destructuring-based update; forecast.js + reportBuilder.js both use 3-step precedence (persona.holdings → preset → deploy_config_fallback); reportBuilder output envelope carries `holdingsSource` label; DEBT-02 INT-MED-1 gap closed atomically in `dc7db36` (reportBuilder.js fix + test rewrite in same commit)
+- Schema deviation Rule 3 (09-03): extended `personaUpdateSchema` with `.nullable()` on holdings field so PATCH `{holdings: null}` passes Zod validation and reaches the service layer (create schema unchanged)
 
 ### Phase Structure
 
@@ -95,6 +98,6 @@ None captured.
 
 ## Session Continuity
 
-Last session: 2026-04-19T01:17:49.889Z
-Stopped at: Completed 09-02-loughran-mcdonald-signal-service-PLAN.md
+Last session: 2026-04-19T01:29:08.150Z
+Stopped at: Completed 09-03-persona-holdings-service-debt-02-PLAN.md
 Resume file: None
