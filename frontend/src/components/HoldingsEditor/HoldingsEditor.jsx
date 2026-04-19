@@ -66,7 +66,7 @@ export function HoldingsEditor({
 
   // Empty state: render one disabled placeholder row for visual anchor.
   const displayRows = hasRows ? value : [{ ticker: '', weight: 0 }];
-  const displayKeys = hasRows ? keys : ['__empty_placeholder__'];
+  const displayKeys = hasRows ? keys : ['empty-placeholder'];
 
   const readoutClass = !hasRows
     ? styles.readoutMuted
