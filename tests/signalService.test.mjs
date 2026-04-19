@@ -1,28 +1,28 @@
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { scoreSentiment, classifySignal, POSITIVE_KEYWORDS, NEGATIVE_KEYWORDS } from '../src/services/signalService.js';
+import { scoreSentiment, classifySignal, POSITIVE_KEYWORDS, NEGATIVE_KEYWORDS, LM_WEIGHT } from '../src/services/signalService.js';
 
 describe('scoreSentiment — keyword-based', () => {
   test('positive keywords net positive', () => {
-    assert.ok(scoreSentiment('Stocks surge as earnings beat expectations and rally continues') >= 3);
+    assert.ok(scoreSentiment('Stocks surge as earnings beat expectations and rally continues').netScore >= 3);
   });
   test('negative keywords net negative', () => {
     // Behavior spec (07-03 <behavior> block): <= -2 (multiple negative keywords)
     // Sentence contains "crash" (-1), "losses" (-1), "fears" (-1), and "growth" (+1)
     // → net -2, matching behavior contract. (Implementation note: "growth" is a
     // positive keyword per 07-CONTEXT list; net-negative assertion is <=-2 not <=-3.)
-    assert.ok(scoreSentiment('Market crash triggers massive losses, growth fears mount') <= -2);
+    assert.ok(scoreSentiment('Market crash triggers massive losses, growth fears mount').netScore <= -2);
   });
   test('no keywords → neutral (0)', () => {
-    assert.equal(scoreSentiment('Company announces quarterly earnings at 2pm'), 0);
+    assert.equal(scoreSentiment('Company announces quarterly earnings at 2pm').netScore, 0);
   });
   test('case insensitive', () => {
-    const a = scoreSentiment('surge');
-    const b = scoreSentiment('SURGE');
+    const a = scoreSentiment('surge').netScore;
+    const b = scoreSentiment('SURGE').netScore;
     assert.equal(a, b);
   });
   test('mixed signals average', () => {
-    const score = scoreSentiment('surge and crash'); // +1 -1 = 0
+    const score = scoreSentiment('surge and crash').netScore; // +1 -1 = 0
     assert.equal(score, 0);
   });
 });
@@ -64,6 +64,56 @@ describe('keyword lists — W-7 single-word invariant', () => {
     for (const kw of NEGATIVE_KEYWORDS) {
       assert.ok(!/\s/.test(kw), `NEGATIVE_KEYWORDS contains multi-word entry: "${kw}" — will not match with \\b regex`);
     }
+  });
+});
+
+// ─── LM Lexicon Integration (LM-01..LM-05) ───────────────────────────────
+describe('scoreSentiment — LM lexicon integration (LM-01..LM-05)', () => {
+  test('return shape has netScore, kwScore, lmScore, lexiconSource, lmCategories', () => {
+    const r = scoreSentiment('hello');
+    assert.ok('netScore' in r);
+    assert.ok('kwScore' in r);
+    assert.ok('lmScore' in r);
+    assert.ok(Array.isArray(r.lexiconSource));
+    assert.ok(r.lmCategories && typeof r.lmCategories === 'object');
+  });
+
+  test('LM-05: litigious risk → bearish', () => {
+    const r = scoreSentiment('litigious risk from pending lawsuit and investigation');
+    assert.ok(r.netScore <= -2, `expected <= -2, got ${r.netScore}`);
+    assert.equal(classifySignal(r.netScore).signal, 'bearish');
+    assert.ok(r.lexiconSource.includes('loughran-mcdonald'), `lexiconSource must include loughran-mcdonald, got ${JSON.stringify(r.lexiconSource)}`);
+    assert.ok(r.lmCategories.litigious >= 1);
+  });
+
+  test('LM-05: robust earnings beat → bullish', () => {
+    const r = scoreSentiment('robust earnings beat with strong growth and profitable quarter');
+    assert.ok(r.netScore >= 2, `expected >= 2, got ${r.netScore}`);
+    assert.equal(classifySignal(r.netScore).signal, 'bullish');
+    assert.ok(r.lexiconSource.includes('loughran-mcdonald'));
+  });
+
+  test('LM-05: uncertain outlook → neutral (uncertainty does not drive direction)', () => {
+    const r = scoreSentiment('uncertain outlook with approximate estimates');
+    assert.ok(r.netScore > -2 && r.netScore < 2, `expected in (-2, 2), got ${r.netScore}`);
+    assert.equal(classifySignal(r.netScore).signal, 'neutral');
+    assert.ok(r.lexiconSource.includes('loughran-mcdonald'));
+  });
+
+  test('lexiconSource === [] when no matches', () => {
+    const r = scoreSentiment('Company announces quarterly earnings at 2pm');
+    assert.deepEqual(r.lexiconSource, []);
+  });
+
+  test('LM-02: LM_WEIGHT = 2 math — netScore === kwScore + lmScore * 2', () => {
+    const r = scoreSentiment('beat beat beat'); // 'beat' is in both kw POSITIVE_KEYWORDS and LM positive
+    assert.equal(r.netScore, r.kwScore + r.lmScore * LM_WEIGHT);
+  });
+
+  test('LM-01: LM-only term produces lexiconSource = [loughran-mcdonald]', () => {
+    const r = scoreSentiment('approximate contingency');
+    // Neither 'approximate' nor 'contingency' is in v2.0 POSITIVE/NEGATIVE keyword lists
+    assert.deepEqual(r.lexiconSource, ['loughran-mcdonald']);
   });
 });
 
@@ -145,7 +195,7 @@ describe('getSignalForTicker', () => {
     });
     const { getSignalForTicker } = await freshSignalService('e');
     const r = await getSignalForTicker('SPY', { apiKey: 'test-key' });
-    for (const key of ['ticker', 'signal', 'confidence', 'rationale', 'articles', 'disclaimer', 'fetchedAt']) {
+    for (const key of ['ticker', 'signal', 'confidence', 'rationale', 'articles', 'disclaimer', 'fetchedAt', 'lexiconSource']) {
       assert.ok(Object.prototype.hasOwnProperty.call(r, key), `Missing field: ${key}`);
     }
   });
