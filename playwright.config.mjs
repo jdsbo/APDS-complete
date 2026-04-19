@@ -16,6 +16,7 @@ export default defineConfig({
     url: 'http://localhost:5000',
     reuseExistingServer: true,
     timeout: 15000,
+    env: { NODE_ENV: 'test' },
   },
   projects: [
     {
