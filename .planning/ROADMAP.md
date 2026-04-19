@@ -95,4 +95,4 @@ Plans:
 | 7. Backend — Forecast, Signals, Infrastructure | v2.0 | 3/3 | Complete | 2026-04-18 |
 | 8. Frontend — React+Vite, Wizard, Dashboard, Integration | v2.0 | 3/3 | Complete | 2026-04-19 |
 | 9. Backend — Lexicon, Holdings, Import/Export, Tech Debt | v2.1 | 0/4 | Planned | — |
-| 10. Frontend — Holdings UI, Import/Export UI, Tech Debt | v2.1 | 3/3 | Complete   | 2026-04-19 |
+| 10. Frontend — Holdings UI, Import/Export UI, Tech Debt | v2.1 | 3/3 | Complete    | 2026-04-19 |
