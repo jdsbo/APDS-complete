@@ -105,8 +105,16 @@ test.describe('Wizard E2E (WIZ-01 to WIZ-05)', () => {
     const uniqueName = `E2E Wizard Happy ${Date.now()}`;
     await page.locator('#persona-name').fill(uniqueName);
 
-    // Submit
-    await page.getByRole('button', { name: 'Create persona' }).click();
+    // Preview's primary button is now "Next" (plan 10-02 BLOCKER 2) — it
+    // advances to the holdings step instead of committing.
+    await page.getByRole('button', { name: 'Next' }).click();
+
+    // Holdings step — Skip to commit without customizing allocations
+    // (server uses the deployConfig fallback chain).
+    await expect(
+      page.getByRole('heading', { name: 'Customize your holdings' })
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Skip' }).click();
 
     // Success screen appears
     await expect(page.getByRole('heading', { name: 'Persona created' })).toBeVisible({
@@ -147,9 +155,10 @@ test.describe('Wizard E2E (WIZ-01 to WIZ-05)', () => {
 
     // Q5.1 — INSERTED because age=18-29
     await expect(page.getByText('How many years until you plan to retire?')).toBeVisible();
-    // Step counter should reflect inserted step (now 9 total: 8 questions + preview).
-    // After answering Q1-Q5 we are on the 6th step (1-indexed) of 9.
-    await expect(page.getByText(/Step 6 of 9/)).toBeVisible();
+    // Step counter reflects inserted retirementHorizon + appended holdings step:
+    // 7 base questions + retirementHorizon + preview + holdings = 10 total (v2.1
+    // plan 10-02 added holdings step). After Q1-Q5 we are on the 6th step of 10.
+    await expect(page.getByText(/Step 6 of 10/)).toBeVisible();
   });
 
   test('branching: age 60+ caps aggressive risk in preview (WIZ-04)', async ({ page, request }) => {
@@ -283,7 +292,10 @@ test.describe('Wizard E2E (WIZ-01 to WIZ-05)', () => {
     const uniqueName = `E2E Wizard Cleanup ${Date.now()}`;
     await page.locator('#persona-name').fill(uniqueName);
 
-    await page.getByRole('button', { name: 'Create persona' }).click();
+    // Preview → Next, then holdings step → Skip (plan 10-02 flow change).
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('button', { name: 'Skip' }).click();
+
     await expect(page.getByRole('heading', { name: 'Persona created' })).toBeVisible({
       timeout: 10000,
     });

@@ -5,9 +5,18 @@ import { IconChevron } from '../../../icons/index.jsx';
 import layoutStyles from './StepLayout.module.css';
 
 /*
- * WizardPreview — final step before commit. Shows derived persona name
- * (editable input, max 100 chars per backend Zod), risk tolerance, capital,
- * investor type, and the deployConfig template the backend will assign.
+ * WizardPreview — review step before the new holdings step (plan 10-02).
+ *
+ * Shows derived persona name (editable input, max 100 chars per backend Zod),
+ * risk tolerance, capital, investor type, and the deployConfig template the
+ * backend will assign.
+ *
+ * Commit flow (plan 10-02): this component is NO LONGER the commit point.
+ * Clicking "Next" writes the edited name back to answers and advances to
+ * StepHoldings, which is where the POST /api/personas fires. The edited
+ * name is a regular answer key (`answers.name`) consumed by
+ * mapAnswersToPersona — no intermediate stash fields, no post-build
+ * mutation on the commit body.
  *
  * P-WZ-3: name input is React-controlled. JSX renders editedName via
  * default escaping — no dangerouslySetInnerHTML anywhere. Even if the
@@ -35,9 +44,11 @@ function capitalize(s) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-export function WizardPreview({ answers, onCommit, onBack, isSubmitting, submitError }) {
+export function WizardPreview({ answers, onAnswer, onNext, onBack }) {
   const derived = mapAnswersToPersona(answers);
-  const [editedName, setEditedName] = useState(derived.name);
+  const [editedName, setEditedName] = useState(
+    typeof answers.name === 'string' && answers.name ? answers.name : derived.name
+  );
   const [showRationale, setShowRationale] = useState(false);
 
   const deploy = DEPLOY_TEMPLATES_PREVIEW[derived.riskTolerance];
@@ -47,9 +58,12 @@ export function WizardPreview({ answers, onCommit, onBack, isSubmitting, submitE
   const wasClampedByAge =
     answers.age === '60+' && answers.downturn === 'buy_more' && answers.horizon === 'long';
 
-  function handleCommit() {
+  function handleNext() {
     const finalName = editedName.trim() || derived.name;
-    onCommit({ ...derived, name: finalName });
+    // Persist the edited name as a regular answer key so mapAnswersToPersona
+    // picks it up when StepHoldings later builds the commit body.
+    onAnswer('name', finalName);
+    onNext();
   }
 
   return (
@@ -116,22 +130,16 @@ export function WizardPreview({ answers, onCommit, onBack, isSubmitting, submitE
         </div>
       )}
 
-      {submitError && (
-        <p role="alert" aria-live="polite" className={layoutStyles.inlineError}>
-          Could not create persona. {submitError}
-        </p>
-      )}
-
       <div className={layoutStyles.buttonRow}>
-        <Button variant="secondary" onClick={onBack} disabled={isSubmitting}>
+        <Button variant="secondary" onClick={onBack}>
           Back
         </Button>
         <Button
           variant="primary"
-          onClick={handleCommit}
-          disabled={isSubmitting || !editedName.trim()}
+          onClick={handleNext}
+          disabled={!editedName.trim()}
         >
-          {isSubmitting ? 'Creating...' : 'Create persona'}
+          Next
         </Button>
       </div>
     </div>

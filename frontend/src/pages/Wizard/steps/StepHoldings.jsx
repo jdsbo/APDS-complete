@@ -51,13 +51,16 @@ export function StepHoldings({
   }, [value]);
 
   function handleSkip() {
-    // Remove the holdings key entirely → backend uses fallback chain.
+    // Clear holdings for future re-opens of this step.
     onAnswer('holdings', undefined);
-    onCommit();
+    // Tell the container to omit holdings from this commit. Passing the
+    // intent explicitly sidesteps the React state-batching window where
+    // setAnswers from onAnswer has not yet flushed before onCommit fires.
+    onCommit({ skipHoldings: true });
   }
 
   function handleNext() {
-    onCommit();
+    onCommit({ skipHoldings: false });
   }
 
   const nextDisabled =
