@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Polish & Lexicon
-status: executing
-stopped_at: Completed 09-03-persona-holdings-service-debt-02-PLAN.md
-last_updated: "2026-04-19T01:29:08.155Z"
+status: verifying
+stopped_at: Completed 09-04-persona-import-export-PLAN.md
+last_updated: "2026-04-19T01:30:14.269Z"
 last_activity: 2026-04-19
 progress:
   total_phases: 2
-  completed_phases: 0
+  completed_phases: 1
   total_plans: 4
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -27,7 +27,7 @@ See: .planning/PROJECT.md (updated 2026-04-19)
 
 Phase: 09 (backend-lexicon-holdings-import-export-tech-debt) — EXECUTING
 Plan: 4 of 4
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-04-19
 
 Progress: [░░░░░░░░░░] 0% (0/2 phases complete)
@@ -52,6 +52,7 @@ Progress: [░░░░░░░░░░] 0% (0/2 phases complete)
 | 09-01 holding-schema-persona-schema | 1m 42s | 2 | 4 |
 | Phase 09-backend-lexicon-holdings-import-export-tech-debt P02 | 6min | 3 tasks | 8 files |
 | Phase 09 P03 | 7m 38s | 5 tasks | 9 files |
+| Phase 09-backend-lexicon-holdings-import-export-tech-debt P04-persona-import-export | 8m 29s | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -71,6 +72,9 @@ Progress: [░░░░░░░░░░] 0% (0/2 phases complete)
 - `.gitignore` scope fix: bare `data/` → `/data/` anchored at root so `src/data/` (shipped code) is tracked while runtime root `data/` remains ignored
 - PHLD-01/02/03 + DEBT-02 shipped (09-03): extracted shared `src/services/holdingsDerivation.js`; personaStore accepts + persists optional `holdings` with 1.0 ± 0.01 weight-sum validation; PATCH `holdings: null` clears the field via destructuring-based update; forecast.js + reportBuilder.js both use 3-step precedence (persona.holdings → preset → deploy_config_fallback); reportBuilder output envelope carries `holdingsSource` label; DEBT-02 INT-MED-1 gap closed atomically in `dc7db36` (reportBuilder.js fix + test rewrite in same commit)
 - Schema deviation Rule 3 (09-03): extended `personaUpdateSchema` with `.nullable()` on holdings field so PATCH `{holdings: null}` passes Zod validation and reaches the service layer (create schema unchanged)
+- PIO-01..04 shipped (09-04): GET `/api/personas/export` returns JSON attachment with `Content-Disposition: attachment; filename="apds-personas-{YYYY-MM-DD}.json"`; POST `/api/personas/import` accepts envelope `{personas:[...]}` OR bare `[...]` array; strips `id/createdAt/updatedAt/capitalLabel/deployConfig` BEFORE Zod validation (sabotage-proof); regenerates `cp_*` IDs via createPersona; suffixes duplicate names via case-insensitive `resolveUniqueName` (`Name (imported)`, `Name (imported 2)`, ...); partial failures return 200 with `{imported, skipped, errors:[{index, name, reason}]}`; 201+ entries → 413 `IMPORT_TOO_LARGE`; envelope fail → 422 `VALIDATION_ERROR`; new router `src/routes/personasImportExport.js` mounted BEFORE `personas` in `src/routes/index.js` (route-order correctness)
+- Rate-limit deviation Rule 3 (09-04): added `skip: () => process.env.NODE_ENV === 'test'` to importLimiter so 9-test E2E suite can exceed the 5 req/min cap (mirrors existing NODE_ENV patterns in errorHandler.js and cors.js)
+- Body-parser deviation Rule 3 (09-04): 201-persona test payload (~18KB) tripped global 10KB express.json limit; fixed with route-level `express.json({ limit: '500kb' })` on /import PLUS conditional skip of global parser for /api/personas/import in server.js — preserves 10KB protection on all other endpoints
 
 ### Phase Structure
 
@@ -98,6 +102,6 @@ None captured.
 
 ## Session Continuity
 
-Last session: 2026-04-19T01:29:08.150Z
-Stopped at: Completed 09-03-persona-holdings-service-debt-02-PLAN.md
+Last session: 2026-04-19T01:30:14.265Z
+Stopped at: Completed 09-04-persona-import-export-PLAN.md
 Resume file: None

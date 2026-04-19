@@ -25,10 +25,10 @@ Requirements for v2.1 — improves v2.0 Smart Advisor quality with finance-tuned
 
 ### Persona Import/Export
 
-- [ ] **PIO-01**: GET `/api/personas/export` returns JSON file containing all custom personas (presets excluded); response Content-Disposition `attachment; filename="apds-personas-{date}.json"`
-- [ ] **PIO-02**: POST `/api/personas/import` accepts uploaded JSON; validates via personaCreateSchema; strips incoming `id` field and regenerates `cp_*` (prevents cross-machine ID collision)
-- [ ] **PIO-03**: Import handles partial failures — returns `{imported: N, skipped: M, errors: [...]}` with per-persona error details
-- [ ] **PIO-04**: Import is idempotent on name collision — duplicate names append " (imported)" suffix rather than reject
+- [x] **PIO-01**: GET `/api/personas/export` returns JSON file containing all custom personas (presets excluded); response Content-Disposition `attachment; filename="apds-personas-{date}.json"`
+- [x] **PIO-02**: POST `/api/personas/import` accepts uploaded JSON; validates via personaCreateSchema; strips incoming `id` field and regenerates `cp_*` (prevents cross-machine ID collision)
+- [x] **PIO-03**: Import handles partial failures — returns `{imported: N, skipped: M, errors: [...]}` with per-persona error details
+- [x] **PIO-04**: Import is idempotent on name collision — duplicate names append " (imported)" suffix rather than reject
 - [ ] **PIO-05**: Settings tab adds "Export personas" + "Import personas" buttons; export downloads the file; import opens file picker → uploads → shows result modal
 
 ### v2.0 Tech Debt (from milestone audit)
@@ -78,10 +78,10 @@ See `.planning/milestones/v1.0-*`, `v1.1-*`, `v2.0-*` for archived details.
 | PHLD-03 | Phase 9 | Complete |
 | PHLD-04 | Phase 10 | Pending |
 | PHLD-05 | Phase 10 | Pending |
-| PIO-01 | Phase 9 | Pending |
-| PIO-02 | Phase 9 | Pending |
-| PIO-03 | Phase 9 | Pending |
-| PIO-04 | Phase 9 | Pending |
+| PIO-01 | Phase 9 | Complete |
+| PIO-02 | Phase 9 | Complete |
+| PIO-03 | Phase 9 | Complete |
+| PIO-04 | Phase 9 | Complete |
 | PIO-05 | Phase 10 | Pending |
 | DEBT-01 | Phase 10 | Pending |
 | DEBT-02 | Phase 9 | Complete |
