@@ -1,15 +1,36 @@
 // ─── Signal Service ──────────────────────────────────────────────────────────
 // Composites newsService articles into per-ticker {signal, confidence, rationale}.
-// Keyword-based sentiment scoring (SIG-03) — no ML dep. Finance-tuned word lists.
+// Keyword-based sentiment scoring + Loughran-McDonald financial lexicon (LM-01..05).
 // Every returned envelope includes `disclaimer` for P-NW-7 / SIG-05 preparation.
 //
 // W-7 revision: Keyword lists are single-word tokens ONLY. Multi-word phrases like
 // "beat estimates" or "strong buy" were removed because `\b` word boundaries cannot
 // match them. Multi-word intent is captured indirectly via single-word tokens (e.g.,
 // "beat" alone scores +1, which is the intent of "beat estimates").
+//
+// LM integration (Phase 9, LM-01..05):
+//   - scoreSentiment returns { netScore, kwScore, lmScore, lexiconSource, lmCategories }
+//   - netScore = kwScore + lmScore * LM_WEIGHT  (LM_WEIGHT = 2, finance-tuned boost)
+//   - LM positive matches → +1 lmScore; LM negative/litigious → -1 lmScore
+//   - uncertainty / modalStrong / modalWeak counted (lmCategories) but NOT scored for direction
+//   - lexiconSource lists which dictionaries matched: ["keyword"|"loughran-mcdonald"|both|neither]
+// Thresholds preserved: BULLISH_THRESHOLD = 2, BEARISH_THRESHOLD = -2.
 
+import { readFileSync } from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { getNewsForTicker } from './newsService.js';
 import { TRACKED_SYMBOLS } from '../config/constants.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const LM_PATH = path.join(__dirname, '..', 'data', 'loughran-mcdonald-lexicon.json');
+
+// Load LM lexicon synchronously at module init. Plain JSON file (not ES module) —
+// Pitfall 8: readFileSync avoids ESM cache-bust interactions with the test helper
+// `freshSignalService(bust)` pattern in tests/signalService.test.mjs.
+const LM = JSON.parse(readFileSync(LM_PATH, 'utf-8'));
+
+export const LM_WEIGHT = 2;
 
 export const DISCLAIMER = 'Not investment advice. Consult a licensed financial advisor before making investment decisions.';
 
@@ -34,32 +55,70 @@ export const NEGATIVE_KEYWORDS = [
   'negative', 'investigation', 'lawsuit', 'fraud', 'scandal',
 ];
 
-// Thresholds (Claude's discretion per 07-CONTEXT.md)
+// Thresholds (Claude's discretion per 07-CONTEXT.md; preserved through 09-CONTEXT.md)
 const BULLISH_THRESHOLD = 2;
 const BEARISH_THRESHOLD = -2;
 
 /**
- * Count keyword occurrences in text. Case-insensitive, whole-word matching.
+ * Count total occurrences of each word in wordList inside text. Case-insensitive,
+ * whole-word matching via \b boundaries.
+ * @param {string} lowerText  (assumed already lowercased)
+ * @param {string[]} wordList
+ * @returns {number}
+ */
+function countMatches(lowerText, wordList) {
+  let count = 0;
+  for (const kw of wordList) {
+    const pattern = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
+    const matches = lowerText.match(pattern);
+    if (matches) count += matches.length;
+  }
+  return count;
+}
+
+/**
+ * Score a text using v2.0 keywords + Loughran-McDonald financial lexicon.
  * @param {string} text
- * @returns {number} net score (positives - negatives)
+ * @returns {{ netScore: number, kwScore: number, lmScore: number, lexiconSource: string[], lmCategories: { positive:number, negative:number, uncertainty:number, litigious:number, modalStrong:number, modalWeak:number } }}
  */
 export function scoreSentiment(text) {
-  if (typeof text !== 'string' || text.length === 0) return 0;
+  const empty = {
+    netScore: 0, kwScore: 0, lmScore: 0,
+    lexiconSource: [],
+    lmCategories: { positive: 0, negative: 0, uncertainty: 0, litigious: 0, modalStrong: 0, modalWeak: 0 },
+  };
+  if (typeof text !== 'string' || text.length === 0) return empty;
+
   const lower = text.toLowerCase();
-  let positive = 0;
-  let negative = 0;
-  for (const kw of POSITIVE_KEYWORDS) {
-    // escape special regex chars in keyword, then wrap in word boundaries
-    const pattern = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
-    const matches = lower.match(pattern);
-    if (matches) positive += matches.length;
-  }
-  for (const kw of NEGATIVE_KEYWORDS) {
-    const pattern = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
-    const matches = lower.match(pattern);
-    if (matches) negative += matches.length;
-  }
-  return positive - negative;
+
+  // v2.0 keyword side
+  const kwPos = countMatches(lower, POSITIVE_KEYWORDS);
+  const kwNeg = countMatches(lower, NEGATIVE_KEYWORDS);
+  const kwScore = kwPos - kwNeg;
+
+  // LM side
+  const lmPos = countMatches(lower, LM.positive);
+  const lmNeg = countMatches(lower, LM.negative);
+  const lmLit = countMatches(lower, LM.litigious);
+  const lmUnc = countMatches(lower, LM.uncertainty);
+  const lmModalS = countMatches(lower, LM.modalStrong);
+  const lmModalW = countMatches(lower, LM.modalWeak);
+  // Direction: positive → +, negative/litigious → -. uncertainty/modal tracked only.
+  const lmScore = lmPos - lmNeg - lmLit;
+
+  const netScore = kwScore + lmScore * LM_WEIGHT;
+
+  const lexiconSource = [];
+  if (kwPos + kwNeg > 0) lexiconSource.push('keyword');
+  if (lmPos + lmNeg + lmLit + lmUnc + lmModalS + lmModalW > 0) lexiconSource.push('loughran-mcdonald');
+
+  return {
+    netScore,
+    kwScore,
+    lmScore,
+    lexiconSource,
+    lmCategories: { positive: lmPos, negative: lmNeg, uncertainty: lmUnc, litigious: lmLit, modalStrong: lmModalS, modalWeak: lmModalW },
+  };
 }
 
 /**
@@ -87,13 +146,21 @@ export function classifySignal(score) {
 }
 
 /**
- * Compute aggregate score across articles: sum of per-article (title+snippet) scores.
- * Returns { score, perArticleScores }
+ * Compute aggregate score across articles: sum of per-article (title+snippet) netScores.
+ * Also accumulates lexiconSource (union across articles) and lmCategories (sum across articles).
+ * Returns { score, perArticleScores, lexiconSource, lmCategories }.
  */
 function aggregateScore(articles) {
-  const perArticleScores = articles.map(a => scoreSentiment(`${a.title} ${a.snippet}`));
+  const perArticleFull = articles.map(a => scoreSentiment(`${a.title} ${a.snippet}`));
+  const perArticleScores = perArticleFull.map(r => r.netScore);
   const score = perArticleScores.reduce((sum, s) => sum + s, 0);
-  return { score, perArticleScores };
+  const sourceSet = new Set();
+  const catSum = { positive: 0, negative: 0, uncertainty: 0, litigious: 0, modalStrong: 0, modalWeak: 0 };
+  for (const r of perArticleFull) {
+    for (const s of r.lexiconSource) sourceSet.add(s);
+    for (const k of Object.keys(catSum)) catSum[k] += r.lmCategories[k];
+  }
+  return { score, perArticleScores, lexiconSource: Array.from(sourceSet), lmCategories: catSum };
 }
 
 /**
@@ -134,10 +201,12 @@ export async function getSignalForTicker(ticker, options = {}) {
       disclaimer: DISCLAIMER,
       fetchedAt: news.fetchedAt,
       stale: news.stale ?? false,
+      lexiconSource: [],
+      lmCategories: { positive: 0, negative: 0, uncertainty: 0, litigious: 0, modalStrong: 0, modalWeak: 0 },
     };
   }
 
-  const { score, perArticleScores } = aggregateScore(news.articles);
+  const { score, perArticleScores, lexiconSource, lmCategories } = aggregateScore(news.articles);
   const { signal, rationale } = classifySignal(score);
   const confidence = computeConfidence(news.articles, score);
   const topArticles = pickTopArticles(news.articles, perArticleScores, 5);
@@ -153,6 +222,8 @@ export async function getSignalForTicker(ticker, options = {}) {
     stale: news.stale ?? false,
     netScore: score,
     articleCount: news.articles.length,
+    lexiconSource,
+    lmCategories,
   };
 }
 
