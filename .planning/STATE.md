@@ -2,15 +2,15 @@
 gsd_state_version: 1.0
 milestone: v2.1
 milestone_name: Polish & Lexicon
-status: verifying
-stopped_at: Completed 09-04-persona-import-export-PLAN.md
-last_updated: "2026-04-19T01:46:02.326Z"
+status: executing
+stopped_at: Completed 10-01-disclaimer-footer-variant-PLAN.md
+last_updated: "2026-04-19T02:55:20.416Z"
 last_activity: 2026-04-19
 progress:
   total_phases: 2
   completed_phases: 1
-  total_plans: 4
-  completed_plans: 4
+  total_plans: 7
+  completed_plans: 5
   percent: 0
 ---
 
@@ -21,13 +21,13 @@ progress:
 See: .planning/PROJECT.md (updated 2026-04-19)
 
 **Core value:** Real-time portfolio stress scoring from live market data — investors must see an accurate, up-to-date stress assessment with actionable signals at any moment.
-**Current focus:** Phase 09 — backend-lexicon-holdings-import-export-tech-debt
+**Current focus:** Phase 10 — frontend-holdings-ui-import-export-ui-tech-debt
 
 ## Current Position
 
-Phase: 10
-Plan: Not started
-Status: Phase complete — ready for verification
+Phase: 10 (frontend-holdings-ui-import-export-ui-tech-debt) — EXECUTING
+Plan: 2 of 3
+Status: Ready to execute
 Last activity: 2026-04-19
 
 Progress: [░░░░░░░░░░] 0% (0/2 phases complete)
@@ -53,6 +53,7 @@ Progress: [░░░░░░░░░░] 0% (0/2 phases complete)
 | Phase 09-backend-lexicon-holdings-import-export-tech-debt P02 | 6min | 3 tasks | 8 files |
 | Phase 09 P03 | 7m 38s | 5 tasks | 9 files |
 | Phase 09-backend-lexicon-holdings-import-export-tech-debt P04-persona-import-export | 8m 29s | 3 tasks | 8 files |
+| Phase 10-frontend-holdings-ui-import-export-ui-tech-debt P10-01-disclaimer-footer-variant | 3m 7s | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -75,6 +76,8 @@ Progress: [░░░░░░░░░░] 0% (0/2 phases complete)
 - PIO-01..04 shipped (09-04): GET `/api/personas/export` returns JSON attachment with `Content-Disposition: attachment; filename="apds-personas-{YYYY-MM-DD}.json"`; POST `/api/personas/import` accepts envelope `{personas:[...]}` OR bare `[...]` array; strips `id/createdAt/updatedAt/capitalLabel/deployConfig` BEFORE Zod validation (sabotage-proof); regenerates `cp_*` IDs via createPersona; suffixes duplicate names via case-insensitive `resolveUniqueName` (`Name (imported)`, `Name (imported 2)`, ...); partial failures return 200 with `{imported, skipped, errors:[{index, name, reason}]}`; 201+ entries → 413 `IMPORT_TOO_LARGE`; envelope fail → 422 `VALIDATION_ERROR`; new router `src/routes/personasImportExport.js` mounted BEFORE `personas` in `src/routes/index.js` (route-order correctness)
 - Rate-limit deviation Rule 3 (09-04): added `skip: () => process.env.NODE_ENV === 'test'` to importLimiter so 9-test E2E suite can exceed the 5 req/min cap (mirrors existing NODE_ENV patterns in errorHandler.js and cors.js)
 - Body-parser deviation Rule 3 (09-04): 201-persona test payload (~18KB) tripped global 10KB express.json limit; fixed with route-level `express.json({ limit: '500kb' })` on /import PLUS conditional skip of global parser for /api/personas/import in server.js — preserves 10KB protection on all other endpoints
+- DEBT-03 shipped (10-01): added DisclaimerBanner `footer` variant (third variant, not a repurpose of `compact`) rendering exact string `Not investment advice. Consult a licensed financial advisor.`; Footer.jsx refactored to `<DisclaimerBanner variant="footer" />` with FOOTER_COPY constant deleted; new 5-case Vitest suite (`DisclaimerBanner.test.jsx`) + 8-test Playwright dashboard regression gate the character-for-character invariant; Task 3 (ROADMAP + REQUIREMENTS docs alignment) was a no-op because both files already said `variant="footer"` from prior milestone planning pass
+- Grep-count pedantry deviation Rule 3 (10-01): initial Footer.jsx JSDoc mentioned `<DisclaimerBanner variant="footer" />` as a JSX literal inside the comment, which made `grep -c 'DisclaimerBanner variant="footer"' Footer.jsx` return 2 instead of the acceptance-required 1; reworded comment to prose (`the DisclaimerBanner footer variant`) so grep counts the JSX usage exactly once
 
 ### Phase Structure
 
@@ -102,6 +105,6 @@ None captured.
 
 ## Session Continuity
 
-Last session: 2026-04-19T01:30:14.265Z
-Stopped at: Completed 09-04-persona-import-export-PLAN.md
+Last session: 2026-04-19T02:55:20.413Z
+Stopped at: Completed 10-01-disclaimer-footer-variant-PLAN.md
 Resume file: None
