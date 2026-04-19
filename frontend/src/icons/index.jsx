@@ -121,6 +121,20 @@ export function IconAlert({ size = 20, color = 'currentColor', title }) {
   );
 }
 
+export function IconX({ size = 20, color = 'currentColor', title }) {
+  return (
+    <svg {...commonProps(size, title)}>
+      {title && <title>{title}</title>}
+      <path
+        d="M5 5l10 10M15 5L5 15"
+        stroke={color}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function IconRefresh({ size = 20, color = 'currentColor', title }) {
   return (
     <svg {...commonProps(size, title)}>

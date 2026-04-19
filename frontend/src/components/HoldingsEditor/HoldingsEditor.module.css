@@ -1,0 +1,131 @@
+/*
+ * HoldingsEditor — CSS module. Grid layout 1fr 120px 40px per UI-SPEC.
+ * All colors resolve to existing Phase 8 tokens; NO new tokens introduced.
+ */
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.headerRow {
+  display: grid;
+  grid-template-columns: 1fr 120px 40px;
+  gap: var(--space-2);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.headerLabel {
+  text-align: left;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 120px 40px;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.tickerInput,
+.weightInput {
+  height: 40px;
+  padding: 0 var(--space-3);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  font-family: var(--font-sans);
+}
+
+.weightInput {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tickerInput:focus-visible,
+.weightInput:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--focus-outline-offset);
+  border-color: var(--accent);
+}
+
+.tickerInput[aria-invalid='true'],
+.weightInput[aria-invalid='true'] {
+  border-color: var(--stress-elevated);
+}
+
+.tickerInput:disabled,
+.weightInput:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.removeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.removeButton:hover,
+.removeButton:focus-visible {
+  color: var(--destructive);
+  border-color: var(--border);
+  outline: none;
+}
+
+.removeButton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: var(--focus-outline-offset);
+}
+
+.removeButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.addButton {
+  width: 100%;
+}
+
+.readoutValid {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--stress-calm);
+  font-variant-numeric: tabular-nums;
+}
+
+.readoutInvalid {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--stress-elevated);
+  font-variant-numeric: tabular-nums;
+}
+
+.readoutMuted {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.capHelper {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
