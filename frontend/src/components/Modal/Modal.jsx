@@ -10,10 +10,16 @@ import styles from './Modal.module.css';
  *   - Click on overlay closes; click on dialog body does not propagate
  *   - role="dialog" + aria-modal="true"
  *
+ * size?: 'default' | 'wide' — default inherits the existing .dialog max-width
+ *   (480px); 'wide' applies data-size="wide" for a 560px max-width rule in the
+ *   stylesheet. Backward-compatible: callers that omit size get the original
+ *   behavior (no data-size attribute, no wider dialog).
+ *
  * Used by:
  *   - WizardContainer for the resume-draft confirmation
+ *   - SettingsTab for Edit holdings (size='wide') + Import result (size='default')
  */
-export function Modal({ isOpen, onClose, title, children, ariaLabelledBy }) {
+export function Modal({ isOpen, onClose, title, children, ariaLabelledBy, size = 'default' }) {
   const dialogRef = useRef(null);
   const titleId = ariaLabelledBy || 'modal-title';
 
@@ -45,6 +51,7 @@ export function Modal({ isOpen, onClose, title, children, ariaLabelledBy }) {
         aria-modal="true"
         aria-labelledby={titleId}
         className={styles.dialog}
+        data-size={size === 'wide' ? 'wide' : undefined}
         onClick={(e) => e.stopPropagation()}
       >
         {title && (
