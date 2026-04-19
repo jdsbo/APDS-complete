@@ -23,7 +23,7 @@ Requirements for the v2.0 Smart Advisor milestone — wizard-guided persona crea
 - [x] **FCST-04**: Simulation is seeded (deterministic tests) via optional `seed` parameter; default 1000 runs (configurable via `SIMULATION_RUNS` env var)
 - [x] **FCST-05**: Forecast response includes a `successRate` field ("% of simulations ending above starting value")
 - [x] **FCST-06**: Historical return data is cached to `data/historical-cache.json` with 24-hour TTL (protects Yahoo Finance rate limits)
-- [ ] **FCST-07**: Frontend renders forecast as a Recharts AreaChart with layered P10/P50/P90 bands, horizon selector, and "past performance" disclaimer
+- [x] **FCST-07**: Frontend renders forecast as a Recharts AreaChart with layered P10/P50/P90 bands, horizon selector, and "past performance" disclaimer
 
 ### News-Driven Signals
 
@@ -31,16 +31,16 @@ Requirements for the v2.0 Smart Advisor milestone — wizard-guided persona crea
 - [x] **SIG-02**: GET `/api/signals/:ticker` returns detailed signal with top 3–5 headlines (source, title, timestamp, URL, snippet)
 - [x] **SIG-03**: Signal calculation uses signal-as-frequency (positive vs negative article counts over time window) — keyword-based, no ML model
 - [x] **SIG-04**: News is cached server-side with 30-min TTL per ticker; daily budget counter enforces 95/100 NewsAPI ceiling (fail-soft with `{signal: 'unavailable', reason: 'quota_exhausted'}`)
-- [ ] **SIG-05**: Every signal response includes a `disclaimer` field with non-advisory wording; frontend shows a persistent "Not investment advice" banner
-- [ ] **SIG-06**: Signal UI includes a detail page per ticker with full article list and sentiment breakdown
+- [x] **SIG-05**: Every signal response includes a `disclaimer` field with non-advisory wording; frontend shows a persistent "Not investment advice" banner
+- [x] **SIG-06**: Signal UI includes a detail page per ticker with full article list and sentiment breakdown
 - [x] **SIG-07**: NewsAPI service is robust to missing `NEWSAPI_KEY` — returns `{signal: 'unavailable', reason: 'api_key_missing'}` rather than crashing
 
 ### New Frontend (React + Vite)
 
 - [x] **UI-01**: New `frontend/` directory scaffold with React 19 + Vite 8 + Vitest; separate `frontend/package.json`; root `postinstall` installs frontend deps
 - [x] **UI-02**: Development mode runs Express :5000 + Vite :5173 with `server.proxy['/api']`; production builds to `frontend/dist/` and Express serves it with SPA fallback
-- [ ] **UI-03**: Dashboard uses hero + tabs layout — persona selector + stress KPI + allocation donut always visible; tabs for Forecast, News/Signals, Portfolio, Settings
-- [ ] **UI-04**: Dashboard integrates all 5 v1.x views (Summary, Analysis, Action, Deploy, Insights) as React components, preserving existing content + stress engine behavior
+- [x] **UI-03**: Dashboard uses hero + tabs layout — persona selector + stress KPI + allocation donut always visible; tabs for Forecast, News/Signals, Portfolio, Settings
+- [x] **UI-04**: Dashboard integrates all 5 v1.x views (Summary, Analysis, Action, Deploy, Insights) as React components, preserving existing content + stress engine behavior
 - [x] **UI-05**: Wizard UI is built with React Hook Form + Zod resolver (shared schemas with backend) + Zustand for cross-step state
 - [x] **UI-06**: `server.js` serves `frontend/dist/` with `no-cache, must-revalidate` headers on `index.html` and `max-age=31536000, immutable` on `/assets/*`
 - [x] **UI-07**: GET `/api/version` returns build hash; frontend detects stale bundle on version mismatch and shows "new version available — refresh" banner
@@ -102,18 +102,18 @@ See `.planning/milestones/v1.0-*` and `.planning/milestones/v1.1-*` for archived
 | FCST-04 | Phase 7 | Complete |
 | FCST-05 | Phase 7 | Complete |
 | FCST-06 | Phase 7 | Complete |
-| FCST-07 | Phase 8 | Pending |
+| FCST-07 | Phase 8 | Complete |
 | SIG-01 | Phase 7 | Complete |
 | SIG-02 | Phase 7 | Complete |
 | SIG-03 | Phase 7 | Complete |
 | SIG-04 | Phase 7 | Complete |
-| SIG-05 | Phase 8 | Pending |
-| SIG-06 | Phase 8 | Pending |
+| SIG-05 | Phase 8 | Complete |
+| SIG-06 | Phase 8 | Complete |
 | SIG-07 | Phase 7 | Complete |
 | UI-01 | Phase 8 | Complete |
 | UI-02 | Phase 8 | Complete |
-| UI-03 | Phase 8 | Pending |
-| UI-04 | Phase 8 | Pending |
+| UI-03 | Phase 8 | Complete |
+| UI-04 | Phase 8 | Complete |
 | UI-05 | Phase 8 | Complete |
 | UI-06 | Phase 8 | Complete |
 | UI-07 | Phase 8 | Complete |

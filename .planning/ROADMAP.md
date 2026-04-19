@@ -4,7 +4,7 @@
 
 - ✅ **v1.0** — Phases 1-4 (shipped 2026-04-17) — Production hardening: errors, security, logging, validation, observability, tests
 - ✅ **v1.1 Custom Personas** — Phases 5-6 (shipped 2026-04-18) — Custom investor persona CRUD with preset protection
-- 📋 **v2.0 Smart Advisor** — Phases 7-8 (planned 2026-04-18) — Guided investment advisor: wizard, Monte Carlo forecasting, news-driven signals, React+Vite frontend
+- ✅ **v2.0 Smart Advisor** — Phases 7-8 (shipped 2026-04-19) — Guided investment advisor: wizard, Monte Carlo forecasting, news-driven signals, React+Vite frontend
 
 See `.planning/milestones/` for archived milestone details.
 
@@ -34,8 +34,8 @@ See `.planning/milestones/v1.1-ROADMAP.md` for full details.
 
 **Milestone Goal:** Transform APDS from a stress-monitoring dashboard into a guided investment advisor — users complete a wizard to get a personalized persona, see Monte Carlo growth projections for their portfolio, and receive news-driven buy/sell signals, all in a new React dashboard.
 
-- [ ] **Phase 7: Backend — Forecast, Signals, Infrastructure** — Route split + Monte Carlo forecast service + NewsAPI-backed signal service + env/rate-limiter extensions
-- [ ] **Phase 8: Frontend — React+Vite, Wizard, Dashboard, Integration** — React 19 + Vite 8 scaffold, 7-question wizard, hero+tabs dashboard, forecast chart, signals panel, SPA flip with cache-bust
+- [x] **Phase 7: Backend — Forecast, Signals, Infrastructure** — Route split + Monte Carlo forecast service + NewsAPI-backed signal service + env/rate-limiter extensions
+- [x] **Phase 8: Frontend — React+Vite, Wizard, Dashboard, Integration** — React 19 + Vite 8 scaffold, 7-question wizard, hero+tabs dashboard, forecast chart, signals panel, SPA flip with cache-bust
 
 ## Phase Details
 
@@ -80,7 +80,7 @@ See `.planning/milestones/v1.1-ROADMAP.md` for full details.
 **Plans**: 3 plans
   - [x] 08-01-PLAN.md — Frontend scaffold + infrastructure: React+Vite scaffold, design tokens CSS, apiClient + Zustand store + TanStack Query + ErrorBoundary, /api/version + VersionBanner + cache headers + USE_LEGACY_SPA fallback (UI-01, UI-02, UI-05, UI-06, UI-07) [wave 1]
   - [x] 08-02-PLAN.md — Wizard feature: 7-question flow, age-conditional branching, localStorage draft persistence, mapAnswersToPersona pure function (P-WZ-1 5-archetype proof), preview + commit via POST /api/personas (WIZ-01..05) [wave 2, depends on 08-01]
-  - [ ] 08-03-PLAN.md — Dashboard + Forecast + Signals + v1.x integration: Hero+TabBar+5 tabs, Recharts AreaChart with P10/P50/P90 + lazy load, SignalCard + SignalDetailView with top headlines, persistent disclaimer banner, theme toggle (UI-03, UI-04, FCST-07, SIG-05, SIG-06) [wave 3, depends on 08-01 + 08-02]
+  - [x] 08-03-PLAN.md — Dashboard + Forecast + Signals + v1.x integration: Hero+TabBar+5 tabs, Recharts AreaChart with P10/P50/P90 + lazy load, SignalCard + SignalDetailView with top headlines, persistent disclaimer banner, theme toggle (UI-03, UI-04, FCST-07, SIG-05, SIG-06) [wave 3, depends on 08-01 + 08-02]
 **UI hint**: yes
 
 **Wave sequencing rationale:** 08-01 must complete before 08-02 (wizard needs apiClient, store, Button, router placeholders) and before 08-03 (dashboard needs same foundation + components like Skeleton). 08-03 depends on 08-02 not for code reuse but to avoid file-write races on `frontend/src/pages/Dashboard/index.jsx` placeholder replacement (08-01 writes placeholder; 08-03 replaces it). Sequential 1 → 2 → 3 also gives cleaner E2E testing: each plan's Playwright spec runs against the in-progress build without conflict.
@@ -117,5 +117,5 @@ Phases execute in numeric order: 7 → 8
 | 5. Schema + Store + Report Integration | v1.1 | 2/2 | Complete | 2026-04-18 |
 | 6. Routes + Preset Protection | v1.1 | 2/2 | Complete | 2026-04-18 |
 | 7. Backend — Forecast, Signals, Infrastructure | v2.0 | 3/3 | Complete | 2026-04-18 |
-| 8. Frontend — React+Vite, Wizard, Dashboard, Integration | v2.0 | 0/3 | Planned | - |
+| 8. Frontend — React+Vite, Wizard, Dashboard, Integration | v2.0 | 3/3 | Complete | 2026-04-18 |
 </content>
