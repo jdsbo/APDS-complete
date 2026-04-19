@@ -170,3 +170,92 @@ describe('Persona CRUD', () => {
     );
   });
 });
+
+describe('Persona Holdings CRUD (PHLD-01 service layer)', () => {
+  it('createPersona accepts holdings, persists to data file', async () => {
+    const p = await createPersona({
+      name: 'H-Alpha', capital: 1e6, riskTolerance: 'moderate', investorType: 'retail',
+      holdings: [{ ticker: 'SPY', weight: 0.6 }, { ticker: 'TLT', weight: 0.4 }],
+    });
+    assert.ok(Array.isArray(p.holdings));
+    assert.equal(p.holdings.length, 2);
+    assert.equal(p.holdings[0].ticker, 'SPY');
+
+    // Reload from disk to confirm persistence (defensive check)
+    const reloaded = await getPersona(p.id);
+    assert.ok(Array.isArray(reloaded.holdings));
+    assert.equal(reloaded.holdings[0].ticker, 'SPY');
+  });
+
+  it('createPersona rejects holdings whose weights do not sum to 1.0 ± 0.01', async () => {
+    await assert.rejects(
+      () => createPersona({
+        name: 'H-BadSum', capital: 1e6, riskTolerance: 'moderate', investorType: 'retail',
+        holdings: [{ ticker: 'SPY', weight: 0.5 }, { ticker: 'TLT', weight: 0.4 }],
+      }),
+      (err) => {
+        assert.equal(err.statusCode, 422);
+        assert.match(err.message, /1\.0/, 'error message mentions 1.0 target');
+        return true;
+      }
+    );
+  });
+
+  it('createPersona rejects empty holdings array (sum is 0)', async () => {
+    await assert.rejects(
+      () => createPersona({
+        name: 'H-Empty', capital: 1e6, riskTolerance: 'moderate', investorType: 'retail',
+        holdings: [],
+      }),
+      (err) => { assert.equal(err.statusCode, 422); return true; }
+    );
+  });
+
+  it('createPersona without holdings persists NO holdings field', async () => {
+    const p = await createPersona({
+      name: 'H-Absent', capital: 1e6, riskTolerance: 'moderate', investorType: 'retail',
+    });
+    assert.equal(p.holdings, undefined, 'returned object has no holdings');
+    const reloaded = await getPersona(p.id);
+    assert.ok(!Object.prototype.hasOwnProperty.call(reloaded, 'holdings'), 'reloaded record has no holdings key');
+  });
+
+  it('updatePersona with new holdings patch replaces the field', async () => {
+    const p = await createPersona({
+      name: 'H-PatchA', capital: 1e6, riskTolerance: 'moderate', investorType: 'retail',
+      holdings: [{ ticker: 'SPY', weight: 1.0 }],
+    });
+    const updated = await updatePersona(p.id, {
+      holdings: [{ ticker: 'GLD', weight: 0.3 }, { ticker: 'TLT', weight: 0.7 }],
+    });
+    assert.equal(updated.holdings.length, 2);
+    assert.equal(updated.holdings[0].ticker, 'GLD');
+  });
+
+  it('updatePersona with holdings: null clears the field back to fallback chain', async () => {
+    const p = await createPersona({
+      name: 'H-Clear', capital: 1e6, riskTolerance: 'moderate', investorType: 'retail',
+      holdings: [{ ticker: 'SPY', weight: 1.0 }],
+    });
+    const cleared = await updatePersona(p.id, { holdings: null });
+    assert.equal(cleared.holdings, undefined, 'returned object has no holdings after clear');
+    const reloaded = await getPersona(p.id);
+    assert.ok(!Object.prototype.hasOwnProperty.call(reloaded, 'holdings'), 'reloaded record has no holdings key after clear');
+  });
+
+  it('weight-sum tolerance — 1.005 passes, 1.02 fails', async () => {
+    const ok = await createPersona({
+      name: 'H-Tol-OK', capital: 1e6, riskTolerance: 'moderate', investorType: 'retail',
+      holdings: [{ ticker: 'SPY', weight: 0.605 }, { ticker: 'TLT', weight: 0.400 }], // sum 1.005
+    });
+    assert.ok(ok.holdings);
+
+    await assert.rejects(
+      () => createPersona({
+        name: 'H-Tol-FAIL', capital: 1e6, riskTolerance: 'moderate', investorType: 'retail',
+        holdings: [{ ticker: 'SPY', weight: 0.62 }, { ticker: 'TLT', weight: 0.40 }], // sum 1.02
+      }),
+      (err) => { assert.equal(err.statusCode, 422); return true; }
+    );
+  });
+});
