@@ -283,13 +283,16 @@ describe('SettingsTab — Persona Portability', () => {
     // Remove the only row → empty state
     await userEvent.click(screen.getByRole('button', { name: /remove spy row/i }));
     await userEvent.click(screen.getByRole('button', { name: /save holdings/i }));
+    // Wrap BOTH assertions in the same vi.waitFor so they share deterministic timing
+    // (fixes WARNING 4 from the checker — previously invalidateSpy could race ahead of apiFetch
+    // being observable, or vice versa, on slow test runners).
     await vi.waitFor(() => {
       expect(apiFetch).toHaveBeenCalledWith('/api/personas/cp_1', expect.objectContaining({
         method: 'PUT',
         body: expect.stringContaining('"holdings":null'),
       }));
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['personas'] });
     });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['personas'] });
   });
 
   it('non-empty-Save sends {holdings: [...]}', async () => {
@@ -995,6 +998,10 @@ import { test, expect, request } from '@playwright/test';
 
 const BASE = process.env.BASE_URL || 'http://localhost:5000';
 
+// Module-level registry of personas we created during this suite — cleaned up in afterAll
+// per WARNING 6 from the checker (matches Phase 9 pattern in tests/personaImportExport.spec.mjs).
+const createdPersonaIds = new Set();
+
 /*
  * tests/importExport.spec.mjs — PIO-05 export/import UI + PHLD-05 Edit holdings.
  *
@@ -1021,7 +1028,9 @@ async function ensureAtLeastOneCustomPersona() {
     const body = await res.text();
     throw new Error(`Pre-seed persona failed ${res.status()}: ${body}`);
   }
-  return await res.json();
+  const persona = await res.json();
+  if (persona?.id) createdPersonaIds.add(persona.id);
+  return persona;
 }
 
 async function gotoSettings(page) {
@@ -1032,6 +1041,42 @@ async function gotoSettings(page) {
 }
 
 test.describe('Settings — PIO-05 Export / Import', () => {
+  // WARNING 6: clean up every persona we touched in this suite (matches Phase 9 pattern).
+  // Covers both (a) personas we created explicitly (tracked via createdPersonaIds) AND
+  // (b) personas the import flow created server-side (best-effort cleanup by name prefix).
+  test.afterAll(async () => {
+    const api = await request.newContext({ baseURL: BASE });
+    // (a) Delete tracked ids first — deterministic cleanup for personas we created.
+    for (const id of createdPersonaIds) {
+      try {
+        await api.delete(`/api/personas/${encodeURIComponent(id)}`);
+      } catch {
+        // Persona may already be gone if a test deleted it; ignore.
+      }
+    }
+    // (b) Best-effort sweep for import-created personas (ids not exposed to the test).
+    try {
+      const listRes = await api.get('/api/personas');
+      if (listRes.ok()) {
+        const personas = await listRes.json();
+        const toDelete = (Array.isArray(personas) ? personas : []).filter(
+          (p) =>
+            String(p?.id || '').startsWith('cp_') &&
+            /^E2E |^\(imported\) E2E /.test(String(p?.name || ''))
+        );
+        for (const p of toDelete) {
+          try {
+            await api.delete(`/api/personas/${encodeURIComponent(p.id)}`);
+          } catch {
+            // ignore
+          }
+        }
+      }
+    } catch {
+      // Network hiccup during cleanup — acceptable.
+    }
+  });
+
   test('(1) Export personas triggers a JSON file download', async ({ page }) => {
     await ensureAtLeastOneCustomPersona();
     await gotoSettings(page);
@@ -1140,6 +1185,7 @@ test.describe('Settings — PIO-05 Export / Import', () => {
       },
     });
     const persona = await createRes.json();
+    if (persona?.id) createdPersonaIds.add(persona.id);
     await gotoSettings(page);
     const row = page.locator('li', { hasText: persona.name });
     await row.getByRole('button', { name: /edit holdings/i }).click();
@@ -1168,7 +1214,10 @@ Note: If the actual dev server address differs from port 5000, set `BASE_URL` en
     - grep `waitForEvent\('download'\)` in `tests/importExport.spec.mjs` matches at least once
     - grep `waitForEvent\('filechooser'\)` in `tests/importExport.spec.mjs` matches at least twice
     - grep `setFiles\(\{` in `tests/importExport.spec.mjs` matches at least twice (uses buffer approach, not on-disk fixtures)
-    - `npx playwright test tests/importExport.spec.mjs --reporter=line` exits 0 (all 5 cases pass)
+    - grep `test\.afterAll` in `tests/importExport.spec.mjs` matches exactly once (WARNING 6 — cleanup hook)
+    - grep `api\.delete\(` or `api.delete(` in `tests/importExport.spec.mjs` matches at least once (persona cleanup path)
+    - grep `createdPersonaIds` in `tests/importExport.spec.mjs` matches at least three times (module-level Set def + populate sites + afterAll consumer)
+    - `npx playwright test tests/importExport.spec.mjs --reporter=line` exits 0 (all 5 cases pass, afterAll cleanup succeeds)
     - `npx playwright test tests/e2e.spec.mjs tests/personas.spec.mjs tests/personaImportExport.spec.mjs --reporter=line` exits 0 (no regression in existing Phase 8/9 specs)
   </acceptance_criteria>
   <done>Playwright E2E asserts PIO-05 export download works with proper filename, PIO-05 import flow round-trips through the result modal AND the Settings list refreshes without reload, PHLD-05 Edit holdings modal persists both non-empty and empty (cleared) states. No regression in Phase 8/9 specs.</done>

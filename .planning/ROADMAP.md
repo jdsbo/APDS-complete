@@ -74,7 +74,7 @@ Plans:
   2. Settings panel displays each custom persona's current holdings and an Edit button that opens the HoldingsEditor modal with weight-sum validation feedback
   3. Settings tab includes Export and Import persona buttons; Export downloads the JSON file, Import opens a file picker and shows an outcome modal summarizing imported / skipped / errors
   4. Completing the wizard immediately refreshes the dashboard persona list and hero metadata without requiring a page reload (queryClient invalidates the `personas` query on commit success)
-  5. Footer renders the shared `<DisclaimerBanner variant="compact" />` component instead of inline text, so the disclaimer copy lives in one place
+  5. Footer renders the shared `<DisclaimerBanner variant="footer" />` component instead of inline text, so the disclaimer copy lives in one place
 **Plans**: 3 plans
 Plans:
 - [ ] 10-01-disclaimer-footer-variant-PLAN.md — Add DisclaimerBanner footer variant + refactor Footer.jsx (DEBT-03)

@@ -35,7 +35,7 @@ Requirements for v2.1 — improves v2.0 Smart Advisor quality with finance-tuned
 
 - [ ] **DEBT-01** (INT-HIGH-1): WizardContainer.commitMutation.onSuccess calls `queryClient.invalidateQueries({queryKey: ['personas']})` — newly created persona appears in dashboard immediately without page refresh
 - [x] **DEBT-02** (INT-MED-1): reportBuilder.js line 59 derives holdings from `persona.holdings` (when present per PHLD-02) → falls back to `holdingsFromDeployConfig(persona.deployConfig)` for custom personas without explicit holdings → falls back to `PRESET_HOLDINGS[id]` only for preset IDs (no more silent retail fallback for custom personas)
-- [ ] **DEBT-03** (INT-LOW-1): Footer.jsx renders `<DisclaimerBanner variant="compact" />` instead of inline copy; single source of truth for disclaimer text
+- [ ] **DEBT-03** (INT-LOW-1): Footer.jsx renders `<DisclaimerBanner variant="footer" />` instead of inline copy; single source of truth for disclaimer text
 
 ## v1.x + v2.0 Requirements (Completed)
 

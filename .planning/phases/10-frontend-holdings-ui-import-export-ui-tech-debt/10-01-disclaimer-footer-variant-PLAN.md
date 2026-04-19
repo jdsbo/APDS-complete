@@ -10,6 +10,8 @@ files_modified:
   - "frontend/src/components/DisclaimerBanner/DisclaimerBanner.module.css"
   - "frontend/src/pages/Dashboard/Footer.jsx"
   - "frontend/src/pages/Dashboard/Footer.module.css"
+  - ".planning/ROADMAP.md"
+  - ".planning/REQUIREMENTS.md"
 files_created:
   - "frontend/src/components/DisclaimerBanner/DisclaimerBanner.test.jsx"
 autonomous: true
@@ -314,6 +316,57 @@ Note: the `.footer p` rule is now intentionally absent — the `<p>` rendered by
   <done>Footer.jsx is a 3-LOC JSX refactor using DisclaimerBanner. FOOTER_COPY constant deleted. Footer.module.css simplified. All frontend unit tests pass. Playwright dashboard regression passes. No user-visible change.</done>
 </task>
 
+<task type="auto">
+  <name>Task 3: Align ROADMAP + REQUIREMENTS copy to the locked footer variant decision (doc-only fix)</name>
+  <read_first>
+    - .planning/ROADMAP.md (Phase 10 Success Criterion #5 currently says variant="compact")
+    - .planning/REQUIREMENTS.md (DEBT-03 bullet currently says variant="compact")
+    - .planning/phases/10-frontend-holdings-ui-import-export-ui-tech-debt/10-CONTEXT.md (§ DEBT-03 — the locked decision to ADD a new 'footer' variant rather than reuse 'compact')
+  </read_first>
+  <action>
+This is a pure documentation alignment task. Both `ROADMAP.md` Phase 10 Success Criterion #5 and `REQUIREMENTS.md` DEBT-03 bullet currently say `variant="compact"`, but the locked CONTEXT.md decision is to ADD a NEW `variant="footer"` (so the existing compact variant's "Not investment advice." copy in signal cards + VersionBanner stays unchanged). This task corrects the drift.
+
+1. Edit `.planning/ROADMAP.md` — replace the exact line:
+
+   OLD:
+   ```
+     5. Footer renders the shared `<DisclaimerBanner variant="compact" />` component instead of inline text, so the disclaimer copy lives in one place
+   ```
+   NEW:
+   ```
+     5. Footer renders the shared `<DisclaimerBanner variant="footer" />` component instead of inline text, so the disclaimer copy lives in one place
+   ```
+
+2. Edit `.planning/REQUIREMENTS.md` — replace the exact line:
+
+   OLD:
+   ```
+   - [ ] **DEBT-03** (INT-LOW-1): Footer.jsx renders `<DisclaimerBanner variant="compact" />` instead of inline copy; single source of truth for disclaimer text
+   ```
+   NEW:
+   ```
+   - [ ] **DEBT-03** (INT-LOW-1): Footer.jsx renders `<DisclaimerBanner variant="footer" />` instead of inline copy; single source of truth for disclaimer text
+   ```
+
+3. No other changes. Only those two lines are affected. Do NOT touch the completed v1.x/v2.0 requirement sections or the progress table.
+
+4. Commit the docs as a small standalone commit: `docs(10-01): align ROADMAP + REQUIREMENTS variant wording to locked 'footer' decision`.
+
+Rationale: the CONTEXT.md § DEBT-03 locked decision explicitly says "add a NEW variant rather than repurpose compact" — the `variant="compact"` copy in ROADMAP + REQUIREMENTS was authored before that decision was locked and is now stale. Tasks 1 + 2 implement the `footer` variant; this task closes the docs loop so a future audit doesn't flag an apparent spec-vs-implementation mismatch.
+  </action>
+  <verify>
+    <automated>grep -n 'variant="compact"' .planning/ROADMAP.md .planning/REQUIREMENTS.md | grep -i 'DEBT-03\|Footer renders' || echo "OK — no compact variant references remain for DEBT-03/Footer"</automated>
+  </verify>
+  <acceptance_criteria>
+    - grep `variant="footer"` in `.planning/ROADMAP.md` matches exactly once (inside Phase 10 Success Criterion #5)
+    - grep `variant="footer"` in `.planning/REQUIREMENTS.md` matches exactly once (inside DEBT-03 bullet)
+    - grep `variant="compact"` in `.planning/ROADMAP.md` returns ZERO matches for the DEBT-03 / Footer-renders line (other mentions of `compact` elsewhere in ROADMAP, if any, must remain untouched)
+    - grep `variant="compact"` in `.planning/REQUIREMENTS.md` returns ZERO matches for the DEBT-03 bullet
+    - `git diff .planning/ROADMAP.md .planning/REQUIREMENTS.md` shows exactly two changed lines (one per file), both a single-word swap `compact` → `footer` inside the `variant="..."` attribute
+  </acceptance_criteria>
+  <done>ROADMAP + REQUIREMENTS docs say `variant="footer"` for DEBT-03, matching the locked CONTEXT.md decision and the implementation produced by Tasks 1 + 2. No implementation files touched by this task.</done>
+</task>
+
 </tasks>
 
 <verification>
@@ -324,6 +377,7 @@ Phase-10-01 verification checklist:
 4. Manual grep confirms single source of truth:
    - `grep -r "Consult a licensed financial advisor" frontend/src/` returns ONLY `DisclaimerBanner.jsx` (and its test file)
 5. Semgrep-style invariant: the exact string `Not investment advice. Consult a licensed financial advisor.` appears in exactly TWO frontend files: `DisclaimerBanner.jsx` (source) and `DisclaimerBanner.test.jsx` (assertion).
+6. Docs alignment (Task 3): `grep 'variant="footer"' .planning/ROADMAP.md .planning/REQUIREMENTS.md` matches twice; `grep 'variant="compact"' .planning/ROADMAP.md .planning/REQUIREMENTS.md | grep -i 'DEBT-03\|Footer renders'` returns empty.
 </verification>
 
 <success_criteria>
@@ -333,14 +387,15 @@ Phase-10-01 verification checklist:
 - Visible dashboard footer pixel output is unchanged (validated by Playwright regression)
 - Existing `full` / `compact` variants are not modified — Phase 8 signal cards, News tab, VersionBanner tests still pass
 - DEBT-03 requirement traceably satisfied
+- ROADMAP.md Phase 10 Success Criterion #5 and REQUIREMENTS.md DEBT-03 bullet say `variant="footer"` (aligned with the locked CONTEXT.md decision)
 </success_criteria>
 
 <output>
 After completion, create `.planning/phases/10-frontend-holdings-ui-import-export-ui-tech-debt/10-01-disclaimer-footer-variant-SUMMARY.md` with:
-- Tasks executed (Task 1 + Task 2)
-- Git commits produced (RED, GREEN)
-- Files touched and LOC delta
+- Tasks executed (Task 1 + Task 2 + Task 3)
+- Git commits produced (RED, GREEN, docs)
+- Files touched and LOC delta (including ROADMAP.md + REQUIREMENTS.md single-line edits)
 - Test command output confirming green
 - Mapping to DEBT-03 requirement
-- Any deviations from plan (expected: none; this is a pure refactor)
+- Any deviations from plan (expected: none; this is a pure refactor plus a docs alignment)
 </output>

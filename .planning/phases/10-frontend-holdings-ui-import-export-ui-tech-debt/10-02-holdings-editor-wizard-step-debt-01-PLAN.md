@@ -11,7 +11,9 @@ files_modified:
   - "frontend/src/pages/Wizard/lib/wizardSchema.js"
   - "frontend/src/pages/Wizard/lib/mapAnswersToPersona.js"
   - "frontend/src/pages/Wizard/WizardContainer.jsx"
+  - "frontend/src/pages/Wizard/steps/WizardPreview.jsx"
   - "frontend/src/store/appStore.js"
+  - "tests/wizard.spec.mjs"
 files_created:
   - "frontend/src/components/HoldingsEditor/HoldingsEditor.jsx"
   - "frontend/src/components/HoldingsEditor/HoldingsEditor.module.css"
@@ -29,14 +31,21 @@ tdd: true
 type: execute
 must_haves:
   truths:
+    # User-observable (INFO 8)
+    - "User editing wizard holdings rows that sum to 0.95 sees the Next button disabled and an amber readout saying 'Weights sum to 0.95 (needs 1.00 ±0.01)'"
+    - "User completing the wizard sees their newly created persona instantly appear in the dashboard hero selector without a browser reload (DEBT-01)"
+    # Implementation-internal
     - "HoldingsEditor is a fully controlled component; parent owns value + parallel keys array; rows use crypto.randomUUID() for React key stability"
     - "HoldingsEditor emits onChange on every row edit/add/remove and never mutates input arrays"
     - "Weight-sum tolerance (0.01) is defined ONCE in weightSum.js and reused by HoldingsEditor, tests, and the Save/Next gating logic"
-    - "Wizard step sequence includes a new 'holdings' step AFTER 'preview' and BEFORE commit; Skip semantics remove answers.holdings entirely, Next-with-rows forwards holdings array to commit body"
-    - "mapAnswersToPersona passes through answers.holdings when present (no transformation)"
-    - "WIZARD_SCHEMA_VERSION bumped from 1 to 2 in wizardSchema.js AND Zustand persist version bumped from 1 to 2 in appStore.js atomically (defense against corrupted Phase 8 drafts)"
+    - "Wizard step sequence includes a new 'holdings' step AFTER 'preview' and BEFORE commit; Skip semantics omit the holdings key from the commit body (server fallback), Next-with-rows forwards holdings array to the commit body"
+    - "Commit trigger moves from WizardPreview's 'Create persona' button to StepHoldings' Next/Skip buttons — WizardPreview becomes a pure advance-to-next-step; commit body is built FRESH each time via mapAnswersToPersona(answers), never via intermediate stash fields on answers (BLOCKER 2 immutability fix)"
+    - "mapAnswersToPersona conditionally spreads holdings: it includes {holdings: answers.holdings} only when answers.holdings is a non-null array, otherwise omits the key entirely"
+    - "WIZARD_SCHEMA_VERSION (exported from wizardSchema.js) is the SINGLE source of truth for the draft-schema number; appStore.js imports the constant and uses it for the Zustand persist `version` field AND for the in-memory wizard.schemaVersion default, AND WizardContainer.jsx imports it for the setWizardDraft({schemaVersion: WIZARD_SCHEMA_VERSION}) call — no magic numbers anywhere (BLOCKER 1)"
+    - "Zustand persist migrate function discards v1 drafts when rehydrating at v2 (sets wizard.draft=null) so the resume modal cannot surface a draft that predates the holdings answer key (BLOCKER 1)"
     - "WizardContainer.commitMutation.onSuccess invokes queryClient.invalidateQueries({queryKey: ['personas']}) so the dashboard hero + Settings list refresh without a page reload (DEBT-01)"
     - "Playwright E2E tests/holdings.spec.mjs verifies: wizard holdings step pre-populates from deployConfig, custom rows persist on the created persona, AND (DEBT-01) the new persona appears in the hero selector without a page reload"
+    - "Playwright tests/wizard.spec.mjs Phase 8 spec is updated so any test that previously clicked 'Create persona' to trigger persona-creation now follows preview → holdings step → Next/Skip (no regression on the existing Phase 8 happy paths)"
   artifacts:
     - path: "frontend/src/components/HoldingsEditor/weightSum.js"
       provides: "Pure utility: computeWeightSum(holdings), isWeightSumValid(holdings), WEIGHT_SUM_TOLERANCE = 0.01"
@@ -75,14 +84,20 @@ must_haves:
       provides: "Step layout: heading, description, editorWrap, buttonRow"
       contains: ".buttonRow"
     - path: "frontend/src/pages/Wizard/WizardContainer.jsx"
-      provides: "Imports useQueryClient; registers StepHoldings in STEP_COMPONENTS and StepHoldingsSchema in STEP_SCHEMAS; commitMutation.onSuccess calls queryClient.invalidateQueries({queryKey:['personas']}) AFTER the existing clearWizardDraft/setActivePersona/setCreatedPersona calls; setWizardDraft is called with schemaVersion: 2 (was 1)"
+      provides: "Imports useQueryClient + WIZARD_SCHEMA_VERSION + mapAnswersToPersona; registers StepHoldings in STEP_COMPONENTS and StepHoldingsSchema in STEP_SCHEMAS; commitMutation.onSuccess calls queryClient.invalidateQueries({queryKey:['personas']}) AFTER the existing clearWizardDraft/setActivePersona/setCreatedPersona calls; setWizardDraft is called with schemaVersion: WIZARD_SCHEMA_VERSION (no literal); WizardPreview.onCommit is rewired to `handleNext` (advance-only, no mutation); StepHoldings.onCommit is rewired to `handleCommit(mapAnswersToPersona(answers))` — NO __previewBody stash, NO delete body.x mutation (BLOCKER 2)"
       contains: "invalidateQueries({ queryKey: ['personas'] })"
     - path: "frontend/src/store/appStore.js"
-      provides: "Zustand persist version bumped 1→2 with migrate(state, v) => state (passthrough — missing holdings key is optional in StepHoldingsSchema)"
-      contains: "version: 2"
+      provides: "Imports WIZARD_SCHEMA_VERSION from wizardSchema.js; Zustand persist `version: WIZARD_SCHEMA_VERSION` AND the in-memory wizard.schemaVersion default use the constant (no literal `2`); migrate(persistedState, previousVersion) strips wizard.draft (sets to null) when previousVersion < WIZARD_SCHEMA_VERSION so stale v1 drafts cannot reappear in the resume modal (BLOCKER 1 fix — previously was a no-op both-branches-return-persistedState)"
+      contains: "WIZARD_SCHEMA_VERSION"
     - path: "frontend/src/pages/Wizard/WizardContainer.test.jsx"
       provides: "Vitest: DEBT-01 — commitMutation.onSuccess triggers queryClient.invalidateQueries({queryKey:['personas']}); test via vi.spyOn(queryClient, 'invalidateQueries')"
       contains: "invalidateQueries"
+    - path: "frontend/src/pages/Wizard/steps/WizardPreview.jsx"
+      provides: "Button label changed from 'Create persona' → 'Next'; handleCommit removed — onCommit now receives nothing to commit; the 'Next' button invokes `onCommit({})` (treated as 'advance' by WizardContainer) — commit happens in StepHoldings instead (BLOCKER 2)"
+      contains: "Next"
+    - path: "tests/wizard.spec.mjs"
+      provides: "Phase 8 wizard spec updated — any flow that previously ended at 'Create persona' now clicks 'Next' on preview, then 'Skip' (or 'Next' with default rows) on the holdings step (BLOCKER 2 flow change)"
+      contains: "holdings"
     - path: "tests/holdings.spec.mjs"
       provides: "Playwright E2E: (a) wizard holdings step renders with pre-populated rows from deployConfig; (b) edit rows → create persona → API returns persona with matching holdings; (c) Skip → create persona → API returns persona without holdings (server fallback); (d) DEBT-01 — new persona name appears in hero selector WITHOUT page reload"
       contains: "invalidateQueries"
@@ -114,6 +129,8 @@ must_haves:
 ---
 
 <objective>
+**Scope decision (WARNING 3 from checker):** This plan touches 17 files and could theoretically split into 10-02a (HoldingsEditor core + weightSum) and 10-02b (Wizard holdings step + DEBT-01 invalidation). We keep it as a SINGLE plan because: (1) the Wizard step is the only in-repo consumer of HoldingsEditor within this phase (Settings Edit modal is plan 10-03, downstream), so a split would add a wave dependency without freeing parallelism; (2) the schema-version bump (WIZARD_SCHEMA_VERSION + Zustand persist version) MUST be atomic with the StepHoldings introduction — splitting it across two plans risks a broken intermediate state where the draft shape includes `answers.holdings` but the persist version is unchanged; (3) DEBT-01's `queryClient.invalidateQueries` fix is a 3-line change colocated with the commit-flow rework (BLOCKER 2) and must land with it to stay coherent. A hypothetical 10-02b would self-conflict on WizardContainer.jsx + appStore.js, which defeats the parallelism goal of splitting.
+
 Deliver the `<HoldingsEditor>` shared component, the new Wizard `holdings` step (PHLD-04), and the DEBT-01 `queryClient.invalidateQueries({queryKey:['personas']})` fix. This plan creates the wizard-side consumer of the Phase 9 optional `persona.holdings` field. The Settings Edit Modal and Import/Export UI (plan 10-03) depend on the `<HoldingsEditor>` component created here.
 
 Purpose: Users deserve to see and customize the allocations behind their computed persona BEFORE committing, and newly created personas must appear in the dashboard instantly. The `<HoldingsEditor>` is a shared primitive (also used by plan 10-03 Settings modal), so it lives in `frontend/src/components/` not inside the wizard tree. A companion `weightSum.js` utility locks the tolerance constant (0.01) in one place so it cannot drift between UI gating and server validation.
@@ -745,6 +762,8 @@ Re-run `cd frontend && npm test -- HoldingsEditor.test --run` — ALL TESTS PASS
     - `mapAnswersToPersona({...answers, holdings: [{ticker:'SPY',weight:1.0}]})` return value CONTAINS `holdings: [{ticker:'SPY', weight:1.0}]`
     - `mapAnswersToPersona(answers)` WITHOUT `answers.holdings` returns an object that does NOT have a `holdings` key (verify via `'holdings' in result === false`)
     - `WIZARD_SCHEMA_VERSION === 2` (bumped from 1)
+    - `appStore.js` imports `WIZARD_SCHEMA_VERSION` from `wizardSchema.js` and uses it BOTH for `persist({ version: WIZARD_SCHEMA_VERSION })` AND for the in-memory `wizard.schemaVersion` default — NO literal `2` appears in appStore.js (BLOCKER 1 constant-use requirement)
+    - Zustand persist `migrate(persistedState, previousVersion)` strips `wizard.draft` (sets it to null) when `previousVersion < WIZARD_SCHEMA_VERSION` AND a draft exists; when `previousVersion >= WIZARD_SCHEMA_VERSION` the persistedState is returned unchanged (NOT a both-branches-return-same no-op)
   </behavior>
   <action>
 **Step A — Write tests FIRST (RED)**
@@ -932,42 +951,59 @@ export function mapAnswersToPersona(answers) {
 
 Note: the conditional spread adds `holdings` only when it is a non-null array. Empty array passes through verbatim (backend treats `[]` and absent equivalently for fallback — that detail is managed at commit-path gating, not here).
 
-**Step F — Atomic Zustand persist version bump + migrate**
+**Step F — Atomic Zustand persist version bump + real migrate (BLOCKER 1 fix)**
 
-8. Edit `frontend/src/store/appStore.js`. Change the persist config block:
+8. Edit `frontend/src/store/appStore.js`. Two changes:
 
-```javascript
-{
-  name: STORAGE_KEY,
-  storage: createJSONStorage(() => localStorage),
-  partialize: (s) => ({
-    wizard: { draft: s.wizard.draft, schemaVersion: s.wizard.schemaVersion },
-    persona: { activeId: s.persona.activeId },
-    ui: { theme: s.ui.theme },
-  }),
-  version: 2,
-  migrate: (persistedState, previousVersion) => {
-    // v1 → v2: schema added optional `holdings` answer. Existing v1 drafts are
-    // forward-compatible (missing key = undefined = Skip equivalent). Pass through;
-    // loadDraft() will additionally gate on WIZARD_SCHEMA_VERSION via draftPersistence.
-    if (previousVersion < 2) {
-      return persistedState;
-    }
-    return persistedState;
-  },
-}
-```
+   a. **Import the version constant** so the literal `2` never appears in this file:
 
-Also bump the in-memory default `schemaVersion: 1` → `schemaVersion: 2` in the wizard slice initializer:
+   ```javascript
+   import { WIZARD_SCHEMA_VERSION } from '../pages/Wizard/lib/wizardSchema.js';
+   ```
 
-```javascript
-wizard: {
-  draft: null,
-  currentStep: 0,
-  visitedSteps: [],
-  schemaVersion: 2,
-},
-```
+   b. **Replace the persist config block** with a version that uses the constant AND a real migrate that strips stale drafts (NOT a no-op both-branches-return-persistedState — that was the checker's BLOCKER 1):
+
+   ```javascript
+   {
+     name: STORAGE_KEY,
+     storage: createJSONStorage(() => localStorage),
+     partialize: (s) => ({
+       wizard: { draft: s.wizard.draft, schemaVersion: s.wizard.schemaVersion },
+       persona: { activeId: s.persona.activeId },
+       ui: { theme: s.ui.theme },
+     }),
+     version: WIZARD_SCHEMA_VERSION,
+     migrate: (persistedState, previousVersion) => {
+       // v1 → v2: schema added optional `holdings` answer. Drafts authored under v1
+       // predate that answer key AND predate the new step sequence. Rather than try
+       // to transform them, we DISCARD v1 drafts on rehydrate so the resume modal
+       // cannot surface a partially-filled wizard that would be inconsistent with
+       // the v2 sequence. Other persisted slices (persona.activeId, ui.theme) survive.
+       if (previousVersion < WIZARD_SCHEMA_VERSION && persistedState?.wizard?.draft) {
+         return {
+           ...persistedState,
+           wizard: {
+             ...persistedState.wizard,
+             draft: null,
+             schemaVersion: WIZARD_SCHEMA_VERSION,
+           },
+         };
+       }
+       return persistedState;
+     },
+   }
+   ```
+
+   c. **Bump the in-memory default** in the wizard slice initializer to use the constant (not a literal `2`):
+
+   ```javascript
+   wizard: {
+     draft: null,
+     currentStep: 0,
+     visitedSteps: [],
+     schemaVersion: WIZARD_SCHEMA_VERSION,
+   },
+   ```
 
 **Step G — Create StepHoldings**
 
@@ -1100,10 +1136,20 @@ Re-run `cd frontend && npm test -- holdingsDefaults.test wizardSchema --run` —
     <automated>cd frontend && npm test -- --run</automated>
   </verify>
   <acceptance_criteria>
+    # WIZARD_SCHEMA_VERSION single source of truth (BLOCKER 1)
     - grep `WIZARD_SCHEMA_VERSION = 2` in `frontend/src/pages/Wizard/lib/wizardSchema.js` matches exactly once
     - grep `WIZARD_SCHEMA_VERSION = 1` in `frontend/src/pages/Wizard/lib/wizardSchema.js` returns ZERO matches (v1 constant removed)
-    - grep `version: 2` in `frontend/src/store/appStore.js` matches at least once (inside persist config)
+    - grep `import \{ WIZARD_SCHEMA_VERSION \}` in `frontend/src/store/appStore.js` matches exactly once
+    - grep `version: WIZARD_SCHEMA_VERSION` in `frontend/src/store/appStore.js` matches at least once (persist config)
+    - grep `schemaVersion: WIZARD_SCHEMA_VERSION` in `frontend/src/store/appStore.js` matches at least once (in-memory default)
+    - grep `version: 2` in `frontend/src/store/appStore.js` returns ZERO matches (literal replaced by constant)
     - grep `version: 1` in `frontend/src/store/appStore.js` returns ZERO matches (v1 removed)
+    - grep `schemaVersion: 2` in `frontend/src/` returns ZERO matches (no hardcoded 2 anywhere — BLOCKER 1 hard gate)
+    - grep `schemaVersion: WIZARD_SCHEMA_VERSION` in `frontend/src/` matches at least 2 times (appStore default + at least one more call site — typically WizardContainer.setWizardDraft)
+    # Migrate is not a no-op (BLOCKER 1)
+    - `frontend/src/store/appStore.js` migrate function: when grepping the file, verify the migrate block contains BOTH a conditional on `previousVersion < WIZARD_SCHEMA_VERSION` AND a branch that sets `draft: null` — NOT two identical return statements.
+    - grep `draft: null` in `frontend/src/store/appStore.js` matches at least twice (existing clearWizardDraft path + new migrate path)
+    # Schema / steps / mapping (unchanged)
     - grep `export const StepHoldingsSchema` in `frontend/src/pages/Wizard/lib/wizardSchema.js` matches once
     - grep `id: 'holdings'` in `frontend/src/pages/Wizard/lib/wizardSteps.js` matches at least once (inside BASE_STEPS)
     - The LAST entry in BASE_STEPS (wizardSteps.js) has `id: 'holdings'` — verify by reading the file
@@ -1114,7 +1160,7 @@ Re-run `cd frontend && npm test -- holdingsDefaults.test wizardSchema --run` —
     - `cd frontend && npm test -- --run` exits 0 (full frontend suite green — no regression in existing wizardSchema.test, draftPersistence.test, mapAnswersToPersona.test)
     - holdingsDefaults.test.js contains at least 5 `it(` cases
   </acceptance_criteria>
-  <done>holdingsDefaults utility mirrors backend derivation; StepHoldingsSchema + WIZARD_SCHEMA_VERSION=2 + Zustand persist version=2 bumped atomically with a passthrough migrate function; wizardSteps appends holdings AFTER preview; mapAnswersToPersona conditionally forwards holdings; StepHoldings wrapper component ready. Full frontend unit suite green.</done>
+  <done>holdingsDefaults utility mirrors backend derivation; StepHoldingsSchema + WIZARD_SCHEMA_VERSION bumped to 2 in wizardSchema.js; appStore.js imports WIZARD_SCHEMA_VERSION and uses it for both the persist `version` and the in-memory default (no hardcoded 2 anywhere); migrate function DISCARDS v1 drafts when rehydrating at v2 (not a no-op); wizardSteps appends holdings AFTER preview; mapAnswersToPersona conditionally forwards holdings; StepHoldings wrapper component ready. Full frontend unit suite green.</done>
 </task>
 
 <task type="auto" tdd="true">
@@ -1129,138 +1175,299 @@ Re-run `cd frontend && npm test -- holdingsDefaults.test wizardSchema --run` —
     - .planning/phases/10-frontend-holdings-ui-import-export-ui-tech-debt/10-CONTEXT.md (§ DEBT-01 — queryClient cache invalidation)
   </read_first>
   <behavior>
-    - WizardContainer imports `useQueryClient` from `@tanstack/react-query`
+    - WizardContainer imports `useQueryClient` from `@tanstack/react-query`, `mapAnswersToPersona`, `StepHoldings`, `StepHoldingsSchema`, AND `WIZARD_SCHEMA_VERSION`
     - commitMutation.onSuccess calls `queryClient.invalidateQueries({ queryKey: ['personas'] })` AFTER the existing `clearWizardDraft`, `setActivePersona`, and `setCreatedPersona` calls (maintains existing order — no side-effects before wizard state is reset)
     - STEP_COMPONENTS map includes `holdings: StepHoldings` and STEP_SCHEMAS map includes `holdings: StepHoldingsSchema`
-    - Vitest WizardContainer.test.jsx: mounts WizardContainer inside a custom QueryClient with `vi.spyOn(client, 'invalidateQueries')`; simulates the wizard completing through to the commit; asserts `invalidateQueries` was called with `{queryKey: ['personas']}` exactly once
+    - Commit flow under the new design (BLOCKER 2): WizardPreview's primary button is "Next" (not "Create persona") and calls `onNext` (advance-only). StepHoldings' Next/Skip buttons are the commit trigger — they call `onCommit()` which fires `handleCommit(mapAnswersToPersona(answers))`. Commit body is built FRESH via the pure mapper; no intermediate stash on answers.
+    - `answers` never contains any `__`-prefixed keys (no `__previewBody`, no `__previewCommitBody`). `delete body.x` does NOT appear in WizardContainer.jsx.
+    - WizardPreview writes the edited name back to answers via `onAnswer('name', finalName)` before advancing; `mapAnswersToPersona` reads `answers.name` and prefers it over the derived default.
+    - `setWizardDraft` in the persist useEffect passes `schemaVersion: WIZARD_SCHEMA_VERSION` (imported constant, not literal 2)
+    - Vitest WizardContainer.test.jsx uses the pre-seeded-localStorage approach (INFO 7): seeds a complete wizard draft, clicks Resume draft, then advances via Next clicks to the holdings step and asserts (a) invalidateQueries fires, (b) commit body includes holdings when pre-seeded with them, (c) Skip on holdings step omits the holdings key AND no `__`-prefixed keys leak into the commit body.
     - Playwright tests/holdings.spec.mjs has 4 cases: (a) holdings step renders with pre-populated rows; (b) edit a row → commit → GET /api/personas/{id} shows holdings; (c) Skip → commit → GET /api/personas/{id} has NO holdings field; (d) DEBT-01 — after commit, the new persona name appears in the PersonaSelector dropdown in the hero without a page reload
-    - setWizardDraft in useEffect passes `schemaVersion: 2` (bumped — was 1)
+    - Playwright tests/wizard.spec.mjs (Phase 8 spec) is UPDATED: every place that previously clicked "Create persona" to trigger persona-creation now clicks "Next" on the preview then "Skip" (or "Next" with defaults) on the holdings step, preserving the end-state assertions (WizardSuccess visible)
   </behavior>
   <action>
-**Step A — Extend WizardContainer**
+**Step A — Rewire commit flow WITHOUT mutation or internal stash (BLOCKER 2 fix)**
 
-1. Edit `frontend/src/pages/Wizard/WizardContainer.jsx`:
+The checker flagged the previous approach (stash `__previewBody` on `answers`, then `delete body.__previewBody`) as violating CLAUDE.md immutability AND polluting the persisted Zustand state (partialize serializes answers to localStorage). Replacement design — strictly immutable, no internal stash:
 
-   a. Update imports: change `import { useMutation } from '@tanstack/react-query';` to `import { useMutation, useQueryClient } from '@tanstack/react-query';`
-   b. Add imports:
-      ```javascript
-      import { StepHoldings } from './steps/StepHoldings.jsx';
-      import { StepHoldingsSchema } from './lib/wizardSchema.js';
-      ```
-   c. Add `holdings: StepHoldingsSchema` to `STEP_SCHEMAS` and `holdings: StepHoldings` to `STEP_COMPONENTS`.
-   d. Inside the function body, near the top:
-      ```javascript
-      const queryClient = useQueryClient();
-      ```
-   e. Replace the commitMutation block so `onSuccess` reads:
-      ```javascript
-      onSuccess: (persona) => {
-        clearWizardDraft();
-        setActivePersona(persona.id);
-        setCreatedPersona(persona);
-        queryClient.invalidateQueries({ queryKey: ['personas'] });
-      },
-      ```
-   f. Update the draft persist useEffect to use schemaVersion 2:
-      ```javascript
-      setWizardDraft({ answers, schemaVersion: 2 });
-      ```
+**Contract under the new design:**
+- **WizardPreview** stops being the commit point. Its primary button becomes plain `Next` (semantically: advance to the holdings step). The preview's edited persona name is written back to `answers` via `onAnswer('name', editedName)` — a normal answer key, NOT a stash. The `onCommit` prop is renamed / repurposed to `onNext` — no mutation-producing callback.
+- **StepHoldings** is the commit point. Its Next / Skip buttons invoke `onCommit(mapAnswersToPersona(answers))` — the commit body is built FRESH from answers each click via the pure mapper. `mapAnswersToPersona` is the SINGLE source of truth for commit-body construction; it conditionally spreads `holdings: answers.holdings` when that key is a non-null array.
+- **WizardContainer** holds `handleCommit` and wires it into StepHoldings. The preview branch calls `handleNext` (advance-only). NO `answers` key starts with `__` (the previous design's `__previewBody` stash is ELIMINATED). NO `delete body.x` anywhere.
 
-   Note: `currentStep?.id === 'holdings'` will naturally flow through the existing `STEP_COMPONENTS[currentStep.id]` lookup — no new branch required. The `isPreview` check only short-circuits on `'preview'`; the holdings step advances via its own Next button invoking `onNext`, which already triggers `handleNext` → increments `currentStepIndex`. The next render sees `currentStep` as undefined (past the end of the steps array) — but the preview's commit already happened BEFORE holdings. We need to verify the commit flow.
+Concrete WizardContainer.jsx edits:
 
-   **Critical clarification**: Re-reading the CONTEXT — preview currently renders `<WizardPreview onCommit={handleCommit} />` which triggers the POST on the "Create persona" button click. The holdings step comes AFTER preview, so commit must move from preview → holdings step. The flow becomes:
-     - preview: shows derived persona, "Next" (NOT "Create persona") → advances to holdings
-     - holdings: shows HoldingsEditor, "Next" (commit trigger) → invokes handleCommit(mapAnswersToPersona(answers))
-   
-   Apply this second change:
-
-   g. In the `if (isPreview)` branch of the render (where WizardPreview is currently rendered), pass a different prop to make Preview's primary button read "Next" and call `onNext()` instead of `onCommit`. Since WizardPreview is Phase 8 code and modifying it broadens the blast radius, use a simpler approach: keep WizardPreview's current behavior (it has a "Create persona" button) and rewire the holdings step to be the actual commit trigger. To do this:
-
-   - Move the WizardPreview commit handler to `onNext` semantics: the simplest safe change is to treat the preview's "Create persona" click as advance-to-holdings, and have the holdings step trigger commit via its Next button.
-
-   **Chosen approach** (minimal WizardPreview change): keep WizardPreview as-is BUT reframe `onCommit` semantics. Since the current WizardPreview calls `onCommit(personaBody)` on its "Create persona" button click, and the holdings step needs to intercept this, modify the `isPreview` branch to pass `onCommit={advanceToHoldings}` where `advanceToHoldings` is a new function that saves the preview's edited name into answers and advances:
+1. **Imports (top of file):**
 
    ```javascript
-   function advanceToHoldings(personaBody) {
-     // Preview's edited name is captured into personaBody; store in answers for StepHoldings to read.
-     // We store the full mapped body minus holdings under '__previewCommitBody' so the holdings step can override just that key.
-     setAnswers((prev) => ({ ...prev, __previewCommitBody: personaBody }));
-     handleNext();
-   }
+   import { useMutation, useQueryClient } from '@tanstack/react-query';
+   import { mapAnswersToPersona } from './lib/mapAnswersToPersona.js';
+   import { StepHoldings } from './steps/StepHoldings.jsx';
+   import {
+     // existing schemas...
+     StepHoldingsSchema,
+     WIZARD_SCHEMA_VERSION,
+   } from './lib/wizardSchema.js';
    ```
 
-   Then in the holdings step's Next click handler inside `StepHoldings.jsx`, change handleNext to call a new prop `onCommit` passed from WizardContainer. Simpler: pipe the commit call through WizardContainer — add a prop `onCommit` to StepHoldings and have it trigger the mutation.
+2. **STEP_SCHEMAS + STEP_COMPONENTS registration:**
 
-   **Final simpler approach**: 
-   - In WizardContainer, detect when `currentStep?.id === 'holdings'` and render a dedicated branch with the commit callback wired:
+   ```javascript
+   const STEP_SCHEMAS = {
+     // ... existing entries ...
+     holdings: StepHoldingsSchema,
+   };
+
+   const STEP_COMPONENTS = {
+     // ... existing entries ...
+     holdings: StepHoldings,
+   };
+   ```
+
+3. **Inside `WizardContainer()`, near the top:**
+
+   ```javascript
+   const queryClient = useQueryClient();
+   ```
+
+4. **commitMutation.onSuccess** — add the invalidation call (DEBT-01):
+
+   ```javascript
+   const commitMutation = useMutation({
+     mutationFn: (body) =>
+       apiFetch('/api/personas', {
+         method: 'POST',
+         headers: { 'Content-Type': 'application/json' },
+         body: JSON.stringify(body),
+       }),
+     onSuccess: (persona) => {
+       clearWizardDraft();
+       setActivePersona(persona.id);
+       setCreatedPersona(persona);
+       queryClient.invalidateQueries({ queryKey: ['personas'] });
+     },
+   });
+   ```
+
+5. **Draft-persist useEffect** — use the WIZARD_SCHEMA_VERSION constant (BLOCKER 1):
+
+   ```javascript
+   useEffect(() => {
+     if (Object.keys(answers).length > 0) {
+       setWizardDraft({ answers, schemaVersion: WIZARD_SCHEMA_VERSION });
+     }
+   }, [answers, setWizardDraft]);
+   ```
+
+6. **Render branches — clean commit-flow rewrite (no __previewBody stash):**
 
    ```jsx
    const isHoldingsStep = currentStep?.id === 'holdings';
 
    let content;
    if (isPreview) {
+     // Preview just ADVANCES to holdings. No commit happens here.
      content = (
        <WizardPreview
          answers={answers}
-         onCommit={(body) => {
-           // Save the edited name + computed fields into answers, then advance to holdings step.
-           setAnswers((prev) => ({
-             ...prev,
-             __previewBody: body,
-           }));
-           handleNext();
-         }}
+         onAnswer={handleAnswer}
+         onNext={handleNext}
          onBack={handleBack}
-         isSubmitting={false}
-         submitError={null}
        />
      );
    } else if (isHoldingsStep) {
+     // Holdings step is the commit point. Body is built fresh + immutably from answers.
      content = (
        <StepHoldings
          answers={answers}
          onAnswer={handleAnswer}
-         onNext={() => {
-           // Commit using saved preview body + optional holdings from answers.
-           const base = answers.__previewBody || mapAnswersToPersona(answers);
-           const body = Array.isArray(answers.holdings) && answers.holdings.length > 0
-             ? { ...base, holdings: answers.holdings }
-             : { ...base };
-           // Never send our internal __previewBody field to the backend.
-           delete body.__previewBody;
-           handleCommit(body);
-         }}
+         onCommit={() => handleCommit(mapAnswersToPersona(answers))}
          onBack={handleBack}
          isFirstStep={isFirstStep}
+         isSubmitting={commitMutation.isPending}
+         submitError={commitMutation.error?.message || null}
        />
      );
    } else if (currentStep) {
-     // existing step-rendering branch
+     // existing generic step branch — unchanged
+     const StepComponent = STEP_COMPONENTS[currentStep.id];
+     content = StepComponent ? (
+       <StepComponent
+         answers={answers}
+         onAnswer={handleAnswer}
+         onNext={handleNext}
+         onBack={handleBack}
+         validationError={validationError}
+         isFirstStep={isFirstStep}
+       />
+     ) : null;
    }
    ```
 
-   Add the `import { mapAnswersToPersona } from './lib/mapAnswersToPersona.js';` at the top.
+   Note: the StepHoldings component (introduced in Task 2 Step G) takes an `onCommit` prop, not an `onNext`. Its Next button calls `onCommit()`; its Skip button ALSO calls `onCommit()` (having first cleared `answers.holdings` via `onAnswer('holdings', undefined)`). The commit body is derived from fresh `answers` each time via `mapAnswersToPersona(answers)` — pure, immutable.
 
-   Also add handling so the submit error / pending state surface in the holdings step while the commit is in-flight — pass `commitMutation.isPending` and `commitMutation.error?.message` to StepHoldings as new props, and have StepHoldings render a small red banner above its button row when `submitError` is truthy and disable the Next button when `isSubmitting` is true.
+**Companion edits to WizardPreview.jsx (BLOCKER 2 — button label change + onCommit removal):**
 
-   Update `StepHoldings.jsx` props signature accordingly:
+7. Edit `frontend/src/pages/Wizard/steps/WizardPreview.jsx`:
+
+   a. Remove the `isSubmitting`, `submitError`, `onCommit` props; add `onAnswer` + `onNext`.
+   b. Replace `handleCommit` with a simpler `handleNext`:
+
+      ```jsx
+      function handleNext() {
+        const finalName = editedName.trim() || derived.name;
+        // Persist the edited name back into answers so mapAnswersToPersona picks it up
+        // when StepHoldings later builds the commit body. No __previewBody stash.
+        onAnswer('name', finalName);
+        onNext();
+      }
+      ```
+   c. Change the primary button:
+
+      **Before** (Phase 8):
+      ```jsx
+      <Button
+        variant="primary"
+        onClick={handleCommit}
+        disabled={isSubmitting || !editedName.trim()}
+      >
+        {isSubmitting ? 'Creating...' : 'Create persona'}
+      </Button>
+      ```
+
+      **After** (Phase 10):
+      ```jsx
+      <Button
+        variant="primary"
+        onClick={handleNext}
+        disabled={!editedName.trim()}
+      >
+        Next
+      </Button>
+      ```
+   d. Remove the `{submitError && <p role="alert">…</p>}` block — error surfacing now lives in StepHoldings (since commit fires from there).
+
+**Companion edits to mapAnswersToPersona.js (BLOCKER 2 — name passthrough + conditional holdings):**
+
+8. Update `mapAnswersToPersona` so the preview's edited name (if present in answers) wins over the derived name, AND holdings are conditionally spread. Replace the existing function body with:
+
+   ```javascript
+   export function mapAnswersToPersona(answers) {
+     const riskTolerance = deriveRiskTolerance(answers);
+     const investorType = deriveInvestorType(answers);
+     const capital = deriveCapital(answers);
+     // Prefer an explicit edited name from the preview step; fall back to the derived default.
+     const derivedName = deriveName({ goal: answers.goal, riskTolerance });
+     const name = typeof answers.name === 'string' && answers.name.trim()
+       ? answers.name.trim()
+       : derivedName;
+     return {
+       name,
+       capital,
+       riskTolerance,
+       investorType,
+       ...(Array.isArray(answers.holdings) ? { holdings: answers.holdings } : {}),
+     };
+   }
+   ```
+
+   Note: this supersedes the simpler conditional-spread form from Task 2 Step E. Apply both edits in one pass (Task 2 Step E writes the initial conditional-spread form; Task 3 Step A here adds the name-preference layer on top).
+
+**Companion edits to StepHoldings.jsx (BLOCKER 2 — commit semantics + error surfacing):**
+
+9. Update StepHoldings.jsx props + handlers. Replace the signature from Task 2 Step G with:
+
    ```jsx
-   export function StepHoldings({ answers, onAnswer, onNext, onBack, isFirstStep, isSubmitting = false, submitError = null }) {
-     // ... render a red banner above buttonRow when submitError truthy
-     // Next button: disabled={nextDisabled || isSubmitting} and passes isLoading={isSubmitting}
+   export function StepHoldings({
+     answers,
+     onAnswer,
+     onCommit,
+     onBack,
+     isFirstStep,
+     isSubmitting = false,
+     submitError = null,
+   }) {
+     // ... useState/useMemo for value + keys (same as Task 2 Step G) ...
+
+     function handleSkip() {
+       // Clear holdings answer so mapAnswersToPersona omits the key.
+       onAnswer('holdings', undefined);
+       onCommit();
+     }
+
+     function handleNext() {
+       onCommit();
+     }
+
+     // Next is disabled if (a) in-flight commit, OR (b) rows present + invalid sum.
+     const nextDisabled = isSubmitting || (value.length > 0 && !isWeightSumValid(value));
+
+     return (
+       <div className={styles.step}>
+         <h2 className={styles.heading}>Customize your holdings</h2>
+         <p className={styles.description}>
+           Optional — we have suggested allocations based on your risk profile. Edit or skip to accept them.
+         </p>
+         <div className={styles.editorWrap}>
+           <HoldingsEditor
+             value={value}
+             onChange={setValue}
+             keys={keys}
+             onKeysChange={setKeys}
+             showValidation={true}
+           />
+         </div>
+         {submitError && (
+           <p role="alert" aria-live="polite" className={styles.inlineError}>
+             Could not create persona. {submitError}
+           </p>
+         )}
+         <div className={styles.buttonRow}>
+           <div className={styles.leftGroup}>
+             {!isFirstStep && (
+               <Button variant="secondary" onClick={onBack} disabled={isSubmitting}>
+                 Back
+               </Button>
+             )}
+             <Button variant="secondary" onClick={handleSkip} disabled={isSubmitting}>
+               Skip
+             </Button>
+           </div>
+           <Button
+             variant="primary"
+             onClick={handleNext}
+             disabled={nextDisabled}
+             isLoading={isSubmitting}
+           >
+             Next
+           </Button>
+         </div>
+       </div>
+     );
    }
    ```
 
-**Step B — Vitest for DEBT-01**
+   Add a matching `.inlineError` CSS Modules class to `StepHoldings.module.css` (small red banner — mirror the existing `.inlineError` pattern from StepLayout.module.css if available, or use the same amber-red tokens).
+
+**Why this design is checker-safe:**
+- No `__`-prefixed keys on `answers` — no stash pollution.
+- No `delete body.x` anywhere — immutability preserved.
+- `mapAnswersToPersona(answers)` is called at commit time AND only at commit time — no pre-mapping stored in state.
+- Phase 8 `tests/wizard.spec.mjs` needs ONE edit (see Step D below) to follow the new flow: click "Next" on preview → click "Skip" or "Next" on the holdings step. Both existing commit assertions continue to work.
+
+**Step B — Vitest for DEBT-01 (pre-seeded draft approach — INFO 7 simplification)**
+
+Previously this step offered two approaches and left the choice to the executor. Per checker INFO 7, we now adopt the pre-seeded-localStorage approach as the PRIMARY strategy — it is cleaner, faster, and avoids fragility from label-drift across 9 wizard steps.
 
 2. Create `frontend/src/pages/Wizard/WizardContainer.test.jsx`:
 
 ```jsx
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { WizardContainer } from './WizardContainer.jsx';
+import { WIZARD_SCHEMA_VERSION } from './lib/wizardSchema.js';
 
 // Mock apiFetch to resolve POST /api/personas successfully
 vi.mock('../../lib/apiClient.js', () => ({
@@ -1268,6 +1475,23 @@ vi.mock('../../lib/apiClient.js', () => ({
 }));
 
 import { apiFetch } from '../../lib/apiClient.js';
+import { WizardContainer } from './WizardContainer.jsx';
+
+function seedWizardDraft(answers) {
+  // Hydrate Zustand-persisted wizard draft BEFORE the component mounts. The
+  // Zustand persist middleware rehydrates synchronously on first store access,
+  // so by the time WizardContainer renders its first step, the draft is loaded.
+  const STORAGE_KEY = 'apds-app-v1';
+  const payload = {
+    state: {
+      wizard: { draft: { answers, schemaVersion: WIZARD_SCHEMA_VERSION }, schemaVersion: WIZARD_SCHEMA_VERSION },
+      persona: { activeId: null },
+      ui: { theme: 'dark' },
+    },
+    version: WIZARD_SCHEMA_VERSION,
+  };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+}
 
 function renderWithClient(ui) {
   const client = new QueryClient({
@@ -1281,90 +1505,124 @@ function renderWithClient(ui) {
   };
 }
 
+// A complete, schema-valid answer map that positions the user at the holdings step.
+const COMPLETE_ANSWERS = {
+  age: '30-44',
+  capital: 1_000_000,
+  horizon: 'medium',
+  downturn: 'hold',
+  goal: 'wealth_building',
+  investorType: 'retail',
+  experience: 'some',
+  name: 'Test Persona',  // set by WizardPreview handleNext
+};
+
 describe('WizardContainer — DEBT-01 cache invalidation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    apiFetch.mockResolvedValue({
-      id: 'cp_test123',
-      name: 'Test Persona',
-      capital: 1000000,
-      riskTolerance: 'moderate',
-      investorType: 'retail',
-    });
   });
 
   it('calls queryClient.invalidateQueries with queryKey ["personas"] after successful commit', async () => {
+    apiFetch.mockResolvedValue({
+      id: 'cp_test123',
+      name: 'Test Persona',
+      capital: 1_000_000,
+      riskTolerance: 'moderate',
+      investorType: 'retail',
+    });
+    seedWizardDraft(COMPLETE_ANSWERS);
     const { invalidateSpy } = renderWithClient(<WizardContainer />);
     const user = userEvent.setup();
 
-    // Drive through the wizard programmatically. The simplest path: fill every
-    // required answer, then click through until commit fires.
-    // For robustness, test each step by clicking primary buttons; fallback use
-    // keyboard/accessibility queries per UI-SPEC.
+    // The resume-draft modal opens on mount because a resumable draft exists.
+    // Click "Resume draft" to populate answers + continue.
+    await user.click(await screen.findByRole('button', { name: /resume draft/i }));
 
-    // Step 1: age — click "30-44" option chip
-    await user.click(screen.getByRole('button', { name: /30[–-]44/ }));
-    await user.click(screen.getByRole('button', { name: /next/i }));
+    // Navigate: the wizard currently renders whatever step is at index 0 of
+    // the computed sequence. To land on the holdings step, fast-forward by
+    // simulating "Next" clicks through each step. With every answer pre-filled,
+    // each step's onNext → handleNext → validation passes → advance.
+    // The step sequence is: age, capital, horizon, downturn, goal, investorType,
+    // experience, preview, holdings (9 steps). We click Next 8 times total —
+    // 7 for the question steps + 1 for preview → holdings.
+    for (let i = 0; i < 8; i++) {
+      await user.click(await screen.findByRole('button', { name: /^next$/i }));
+    }
 
-    // Step 2: capital — click $1M preset
-    await user.click(screen.getByRole('button', { name: /\$1M/i }));
-    await user.click(screen.getByRole('button', { name: /next/i }));
-
-    // Step 3: horizon — click medium
-    await user.click(screen.getByRole('button', { name: /medium/i }));
-    await user.click(screen.getByRole('button', { name: /next/i }));
-
-    // Step 4: downturn — click hold
-    await user.click(screen.getByRole('button', { name: /^hold$/i }));
-    await user.click(screen.getByRole('button', { name: /next/i }));
-
-    // Step 5: goal — click wealth_building
-    await user.click(screen.getByRole('button', { name: /wealth/i }));
-    await user.click(screen.getByRole('button', { name: /next/i }));
-
-    // Step 6: investorType — click retail
-    await user.click(screen.getByRole('button', { name: /retail/i }));
-    await user.click(screen.getByRole('button', { name: /next/i }));
-
-    // Step 7: experience — click some
-    await user.click(screen.getByRole('button', { name: /some/i }));
-    await user.click(screen.getByRole('button', { name: /next/i }));
-
-    // Step 8 (preview): click "Create persona" to advance to holdings step
-    await user.click(await screen.findByRole('button', { name: /create persona/i }));
-
-    // Step 9 (holdings): click Next (default holdings pre-populated, valid by construction)
+    // We are now on the holdings step. Default rows are valid (sum === 1.0).
+    // Click the PRIMARY Next button (not the Skip secondary) to commit.
     await user.click(await screen.findByRole('button', { name: /^next$/i }));
 
-    // Wait for mutation onSuccess to fire and invalidate to be called.
+    // Wait for mutation onSuccess + invalidation.
     await vi.waitFor(() => {
       expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['personas'] });
     });
 
-    // Sanity: apiFetch was called with POST /api/personas exactly once.
+    // Sanity: POST /api/personas was called.
     expect(apiFetch).toHaveBeenCalledWith('/api/personas', expect.objectContaining({
       method: 'POST',
     }));
+
+    // Verify commit body shape (includes name + capital + riskTolerance + investorType + holdings)
+    const postCall = apiFetch.mock.calls.find((c) => c[0] === '/api/personas');
+    const body = JSON.parse(postCall[1].body);
+    expect(body.name).toBe('Test Persona');
+    expect(body.capital).toBe(1_000_000);
+    expect(body.investorType).toBe('retail');
+    // Holdings may or may not be present depending on whether StepHoldings
+    // pre-populated from the deploy config. Either shape is acceptable here.
   });
 
-  it('does not invalidate when commit fails', async () => {
-    apiFetch.mockRejectedValueOnce(new Error('Network error'));
-    const { invalidateSpy } = renderWithClient(<WizardContainer />);
+  it('commit body contains holdings when wizard pre-populated them', async () => {
+    apiFetch.mockResolvedValue({ id: 'cp_abc', name: 'Test' });
+    seedWizardDraft({ ...COMPLETE_ANSWERS, holdings: [{ ticker: 'SPY', weight: 1.0 }] });
+    renderWithClient(<WizardContainer />);
     const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /resume draft/i }));
+    for (let i = 0; i < 8; i++) {
+      await user.click(await screen.findByRole('button', { name: /^next$/i }));
+    }
+    await user.click(await screen.findByRole('button', { name: /^next$/i }));
 
-    // Minimal happy-path driver through preview + holdings; same pattern as above
-    // but expect invalidateSpy NOT called after the rejection.
-    // (Full wizard drive omitted for brevity — copy from the first test if needed;
-    // alternatively, drive only up to commit and assert onError branch.)
-    // This test is OPTIONAL — remove if driving the full wizard here is brittle.
+    await vi.waitFor(() => {
+      const postCall = apiFetch.mock.calls.find((c) => c[0] === '/api/personas');
+      expect(postCall).toBeDefined();
+      const body = JSON.parse(postCall[1].body);
+      expect(body.holdings).toEqual([{ ticker: 'SPY', weight: 1.0 }]);
+    });
+  });
+
+  it('Skip button omits holdings from commit body (BLOCKER 2 — clean flow)', async () => {
+    apiFetch.mockResolvedValue({ id: 'cp_skip', name: 'Test' });
+    seedWizardDraft({ ...COMPLETE_ANSWERS, holdings: [{ ticker: 'SPY', weight: 1.0 }] });
+    renderWithClient(<WizardContainer />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /resume draft/i }));
+    for (let i = 0; i < 8; i++) {
+      await user.click(await screen.findByRole('button', { name: /^next$/i }));
+    }
+    // Click SKIP instead of NEXT on the holdings step.
+    await user.click(await screen.findByRole('button', { name: /^skip$/i }));
+
+    await vi.waitFor(() => {
+      const postCall = apiFetch.mock.calls.find((c) => c[0] === '/api/personas');
+      expect(postCall).toBeDefined();
+      const body = JSON.parse(postCall[1].body);
+      expect('holdings' in body).toBe(false);
+      // NO __previewBody, NO __prefixed keys — strict anti-stash invariant.
+      expect(Object.keys(body).some((k) => k.startsWith('__'))).toBe(false);
+    });
   });
 });
 ```
 
-If driving the full 9-step wizard through userEvent proves too brittle, simplify the Vitest spec to: render WizardContainer with a pre-seeded wizard draft via localStorage (Zustand persist rehydrates on mount) that positions the user directly at the holdings step, then click Next once. Document the chosen approach in the task summary.
-
 3. Run `cd frontend && npm test -- WizardContainer.test --run` — MUST PASS.
+
+**Notes:**
+- The pre-seeded-draft approach leverages the existing Zustand resume-draft flow; no need to click through each question manually.
+- The loop of 8 Next-clicks works because every answer is pre-filled, so schema validation at every step passes.
+- The third test explicitly guards against any `__`-prefixed stash leaking into the commit body — this is the BLOCKER 2 invariant.
 
 **Step C — Playwright E2E tests/holdings.spec.mjs**
 
@@ -1475,25 +1733,95 @@ test.describe('Wizard holdings step', () => {
 5. Run: `npm run build --prefix frontend && npm start &` (start server in background), then `npx playwright test tests/holdings.spec.mjs --reporter=line`. If the server is already running on 5000, skip the build step. Ensure tests exit 0.
 
 Note: If the wizard button labels differ slightly from the ones in this spec (e.g. investorType label is "Individual" not "Retail"), the executor MUST adjust the selectors to match the actual UI. Run the existing `tests/wizard.spec.mjs` once to confirm the label conventions and mirror them.
+
+**Step D — Update Phase 8 `tests/wizard.spec.mjs` for the new commit flow (BLOCKER 2 — non-negotiable)**
+
+The Phase 8 wizard spec was written against a flow where clicking "Create persona" on the preview triggered persona creation. Under the new design, that button is relabeled "Next" and clicking it advances to the holdings step — creation now happens when the user clicks Next or Skip on the holdings step. Any Phase 8 test that asserts persona-creation based on the preview button must be updated.
+
+6. Audit `tests/wizard.spec.mjs` by running a grep FIRST:
+
+   ```bash
+   grep -n -E "(Create persona|onCommit|create.*success)" tests/wizard.spec.mjs
+   ```
+
+   Every line that:
+   - clicks `getByRole('button', { name: /create persona/i })`, OR
+   - asserts a success banner / `WizardSuccess` view IMMEDIATELY after the preview button click,
+
+   must be updated to follow the new sequence:
+
+   **OLD flow (Phase 8):**
+   ```javascript
+   // ... click through all 7 questions ...
+   await page.getByRole('button', { name: /create persona/i }).click();
+   await expect(page.getByText(/persona created|success/i)).toBeVisible();
+   ```
+
+   **NEW flow (Phase 10):**
+   ```javascript
+   // ... click through all 7 questions ...
+   // Preview step: click Next (was "Create persona") — advances to holdings
+   await page.getByRole('button', { name: /^next$/i }).click();
+   // Holdings step: either Skip (server fallback) OR Next (with default rows)
+   // For a minimal regression change, use Skip:
+   await page.getByRole('button', { name: /^skip$/i }).click();
+   await expect(page.getByText(/persona created|success/i)).toBeVisible();
+   ```
+
+   If Phase 8 had specific assertions about the preview button label `Create persona`, those assertions must be relaxed or updated to `Next`.
+
+7. Make the minimal set of edits required to keep the Phase 8 spec green under the new flow. Do NOT rewrite tests that do not depend on the preview button — those continue to pass unchanged.
+
+8. Re-run the full Playwright suite to confirm no regression:
+
+   ```bash
+   npx playwright test tests/wizard.spec.mjs --reporter=line
+   ```
+
+   MUST exit 0. If cases fail for reasons OTHER than the preview-button-label change, treat them as real regressions (do not band-aid).
+
+   Commit the wizard-spec changes with their own commit message: `test(10-02): update wizard spec for BLOCKER 2 commit-flow rework`.
   </action>
   <verify>
     <automated>cd frontend && npm test -- --run && npm run build --prefix frontend && npx playwright test tests/holdings.spec.mjs tests/wizard.spec.mjs tests/dashboard.spec.mjs --reporter=line</automated>
   </verify>
   <acceptance_criteria>
+    # DEBT-01 invalidation (unchanged)
     - grep `useQueryClient` in `frontend/src/pages/Wizard/WizardContainer.jsx` matches at least twice (import + call site)
     - grep `invalidateQueries\(\s*\{\s*queryKey:\s*\[['"]personas['"]\]\s*\}\s*\)` in `frontend/src/pages/Wizard/WizardContainer.jsx` matches exactly once (the DEBT-01 fix location)
+    # Step registration (unchanged)
     - grep `holdings: StepHoldings` in `frontend/src/pages/Wizard/WizardContainer.jsx` matches once (STEP_COMPONENTS registration)
     - grep `holdings: StepHoldingsSchema` in `frontend/src/pages/Wizard/WizardContainer.jsx` matches once (STEP_SCHEMAS registration)
-    - grep `schemaVersion: 2` in `frontend/src/pages/Wizard/WizardContainer.jsx` matches at least once (the setWizardDraft call)
+    # BLOCKER 1 — constant use (NOT literal 2)
+    - grep `schemaVersion: WIZARD_SCHEMA_VERSION` in `frontend/src/pages/Wizard/WizardContainer.jsx` matches at least once (the setWizardDraft call)
+    - grep `schemaVersion: 2` in `frontend/src/pages/Wizard/WizardContainer.jsx` returns ZERO matches
     - grep `schemaVersion: 1` in `frontend/src/pages/Wizard/WizardContainer.jsx` returns ZERO matches
+    - grep `import.*WIZARD_SCHEMA_VERSION` in `frontend/src/pages/Wizard/WizardContainer.jsx` matches exactly once
+    # BLOCKER 2 — no mutation, no stash (HARD gates)
+    - grep `delete body\.` in `frontend/src/pages/Wizard/WizardContainer.jsx` returns ZERO matches
+    - grep `__previewBody` in `frontend/src/pages/Wizard/WizardContainer.jsx` returns ZERO matches
+    - grep `__previewBody` in `frontend/src/` returns ZERO matches (anti-stash invariant — nowhere in the codebase)
+    - grep `__` in `frontend/src/pages/Wizard/WizardContainer.jsx` returns ZERO matches for any double-underscore-prefixed property access on `answers`
+    - grep `mapAnswersToPersona(answers)` in `frontend/src/pages/Wizard/WizardContainer.jsx` matches at least once (the StepHoldings onCommit call)
+    # WizardPreview button label change (BLOCKER 2)
+    - grep `Create persona` in `frontend/src/pages/Wizard/steps/WizardPreview.jsx` returns ZERO matches (button label replaced)
+    - `frontend/src/pages/Wizard/steps/WizardPreview.jsx` primary Button text resolves to `Next` (verify by reading the file)
+    - grep `onCommit` in `frontend/src/pages/Wizard/steps/WizardPreview.jsx` returns ZERO matches (prop removed)
+    - grep `onNext` in `frontend/src/pages/Wizard/steps/WizardPreview.jsx` matches at least once
+    # Phase 8 wizard spec updated (BLOCKER 2)
+    - grep `Create persona` in `tests/wizard.spec.mjs` returns ZERO matches (all click-through flows updated)
+    - grep `holdings` in `tests/wizard.spec.mjs` matches at least once (new commit-flow step covered)
+    - git diff tests/wizard.spec.mjs shows AT LEAST one hunk (file was not left unchanged)
+    # Test files exist + pass
     - `frontend/src/pages/Wizard/WizardContainer.test.jsx` exists and contains `vi.spyOn(` + `invalidateQueries`
+    - `frontend/src/pages/Wizard/WizardContainer.test.jsx` contains at least 3 `it(` cases (invalidate, with-holdings, skip-without-holdings with `__`-prefix guard)
     - `tests/holdings.spec.mjs` exists with at least 4 `test(` cases
     - `cd frontend && npm test -- WizardContainer.test --run` exits 0 (DEBT-01 invalidation assertion passes)
     - `npx playwright test tests/holdings.spec.mjs --reporter=line` exits 0 (all 4 E2E cases pass)
-    - `npx playwright test tests/wizard.spec.mjs --reporter=line` still exits 0 (no regression in existing wizard spec)
+    - `npx playwright test tests/wizard.spec.mjs --reporter=line` exits 0 (Phase 8 spec updated AND green)
     - `npx playwright test tests/dashboard.spec.mjs --reporter=line` still exits 0 (no regression in dashboard spec)
   </acceptance_criteria>
-  <done>WizardContainer imports useQueryClient, registers StepHoldings + StepHoldingsSchema, and invalidates ['personas'] query on commit success. setWizardDraft uses schemaVersion 2. Vitest suite asserts DEBT-01 invalidation. Playwright E2E asserts (a) pre-populated rows, (b) custom holdings persist, (c) Skip omits holdings, (d) new persona appears in hero without page reload. No regression in existing wizard or dashboard specs.</done>
+  <done>WizardContainer imports useQueryClient + WIZARD_SCHEMA_VERSION + mapAnswersToPersona, registers StepHoldings + StepHoldingsSchema, and invalidates ['personas'] query on commit success. setWizardDraft uses schemaVersion: WIZARD_SCHEMA_VERSION (not a literal). Commit flow is rewired cleanly (BLOCKER 2): WizardPreview's button is 'Next' and advances; StepHoldings' Next/Skip is the commit point via `handleCommit(mapAnswersToPersona(answers))` — no __previewBody stash, no delete body.x mutation. Phase 8 tests/wizard.spec.mjs is updated to follow the new flow. Vitest suite uses pre-seeded-draft approach (INFO 7) and asserts DEBT-01 invalidation + commit-body shape + no-stash invariant. Playwright holdings E2E asserts (a) pre-populated rows, (b) custom holdings persist, (c) Skip omits holdings, (d) new persona appears in hero without page reload. No regression in existing wizard or dashboard specs.</done>
 </task>
 
 </tasks>
@@ -1502,9 +1830,9 @@ Note: If the wizard button labels differ slightly from the ones in this spec (e.
 Phase-10-02 verification checklist:
 1. `cd frontend && npm test -- --run` — ALL frontend unit tests pass (weightSum, HoldingsEditor, holdingsDefaults, wizardSchema, WizardContainer, plus all pre-existing Phase 8 tests)
 2. `npx playwright test tests/holdings.spec.mjs --reporter=line` — all 4 holdings cases green
-3. `npx playwright test tests/wizard.spec.mjs tests/dashboard.spec.mjs --reporter=line` — existing specs still green (no regression)
+3. `npx playwright test tests/wizard.spec.mjs tests/dashboard.spec.mjs --reporter=line` — existing specs still green (no regression; wizard.spec.mjs UPDATED to follow new commit flow)
 4. Manual smoke test script:
-   a. Start the app, open /#/wizard, complete 7 questions + click "Create persona" in preview
+   a. Start the app, open /#/wizard, complete 7 questions + click "Next" in preview (button was "Create persona", now "Next")
    b. Verify holdings step appears with rows pre-populated for your computed risk tolerance
    c. Edit a weight so sum drifts away from 1.0 — Next button disables, readout turns amber
    d. Restore to 1.0 — Next re-enables, readout turns green
@@ -1515,17 +1843,21 @@ Phase-10-02 verification checklist:
    - `grep -n "crypto.randomUUID" frontend/src/components/HoldingsEditor/HoldingsEditor.jsx` — matches (row-key stability is load-bearing)
    - `grep -n "invalidateQueries" frontend/src/pages/Wizard/WizardContainer.jsx` — matches once (DEBT-01)
    - `grep -n "WIZARD_SCHEMA_VERSION = 2" frontend/src/pages/Wizard/lib/wizardSchema.js` — matches once
+   - **BLOCKER 1 hard gates:** `grep -rn "schemaVersion: 2" frontend/src/` returns ZERO matches; `grep -rn "schemaVersion: WIZARD_SCHEMA_VERSION" frontend/src/` matches at least 2 times; `grep -n "version: 2" frontend/src/store/appStore.js` returns ZERO matches; `grep -n "version: WIZARD_SCHEMA_VERSION" frontend/src/store/appStore.js` matches at least once
+   - **BLOCKER 2 hard gates:** `grep -rn "__previewBody" frontend/src/` returns ZERO matches; `grep -n "delete body\." frontend/src/pages/Wizard/WizardContainer.jsx` returns ZERO matches; `grep -n "Create persona" frontend/src/pages/Wizard/steps/WizardPreview.jsx` returns ZERO matches; `grep -n "Create persona" tests/wizard.spec.mjs` returns ZERO matches
 </verification>
 
 <success_criteria>
 - HoldingsEditor component consumable by wizard AND Settings modal (plan 10-03 downstream)
 - Wizard gains holdings step AFTER preview; Next disabled when rows exist and sum is invalid; Skip removes the key
-- WIZARD_SCHEMA_VERSION + Zustand persist version bumped atomically 1→2 with passthrough migrate
-- mapAnswersToPersona forwards answers.holdings when present, omits otherwise
+- WIZARD_SCHEMA_VERSION + Zustand persist version bumped atomically 1→2 via IMPORTED CONSTANT (never a hardcoded 2) with a REAL migrate that discards v1 drafts (BLOCKER 1)
+- Commit flow is cleanly rewired (BLOCKER 2): WizardPreview advances to holdings; StepHoldings Next/Skip commits via `handleCommit(mapAnswersToPersona(answers))`; no `__previewBody` stash anywhere; no `delete body.*` mutation anywhere
+- mapAnswersToPersona forwards answers.holdings when present, omits otherwise; ALSO prefers answers.name (set by preview) over the derived default
 - WizardContainer.commitMutation.onSuccess fires `queryClient.invalidateQueries({queryKey:['personas']})` (DEBT-01)
+- tests/wizard.spec.mjs is updated to the new flow (click "Next" on preview → "Skip" or "Next" on holdings) and remains green
 - Playwright E2E tests/holdings.spec.mjs asserts PHLD-04 (pre-populated, persist, skip) + DEBT-01 (hero selector updates)
-- No regression in existing Phase 8 wizard or dashboard specs
-- All grep-verifiable acceptance criteria pass
+- No regression in existing Phase 8 dashboard spec
+- All grep-verifiable acceptance criteria pass (BLOCKER 1 constant-use AND BLOCKER 2 no-stash invariants included)
 </success_criteria>
 
 <output>
