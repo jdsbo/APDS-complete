@@ -38,14 +38,22 @@ Real-time portfolio stress scoring from live market data — investors must see 
 - ✓ Auto-derived deployConfig from riskTolerance (conservative/moderate/aggressive templates) — v1.1
 - ✓ Unified persona resolver (preset → custom → NotFoundError, no silent retail fallback) — v1.1
 
+### v2.1 Validated (Polish & Lexicon)
+
+- ✓ Loughran-McDonald sentiment lexicon integrated (positive/negative/litigious score, uncertainty/modal tracked) — v2.1 Phase 9
+- ✓ `lexiconSource` array surfaced on `/api/signals/:ticker` envelope — v2.1 Phase 9
+- ✓ Shared `holdingSchema` extracted; personaSchema accepts optional holdings with weight-sum 1.0±0.01 — v2.1 Phase 9
+- ✓ forecastService + reportBuilder use 3-step precedence (persona.holdings → preset → deployConfig); DEBT-02 silent retail fallback removed atomically — v2.1 Phase 9
+- ✓ `GET /api/personas/export` + `POST /api/personas/import` with JSON envelope/bare array, partial-failure summary, name-collision suffixing, 200-persona cap, route mount order — v2.1 Phase 9
+- ✓ Wizard "Customize holdings" step AFTER preview with HoldingsEditor pre-populated from deployConfig — v2.1 Phase 10
+- ✓ Settings holdings display + Edit modal; empty Save clears via PUT `{holdings:null}` — v2.1 Phase 10
+- ✓ Settings Export/Import buttons + result modal with invalidated personas query — v2.1 Phase 10
+- ✓ WizardContainer `queryClient.invalidateQueries({queryKey:['personas']})` — new persona appears in hero without reload (DEBT-01) — v2.1 Phase 10
+- ✓ Footer renders shared `<DisclaimerBanner variant="footer" />` (DEBT-03); single source of truth for disclaimer copy — v2.1 Phase 10
+
 ### Active
 
-- [ ] Loughran-McDonald sentiment lexicon (replace v2.0 keyword approach)
-- [ ] Custom persona holdings (extends v1.1 persona schema)
-- [ ] Persona import/export (JSON download/upload)
-- [ ] Wizard cache invalidation fix (INT-HIGH-1)
-- [ ] reportBuilder custom-persona holdings derivation (INT-MED-1)
-- [ ] Footer disclaimer DRY (INT-LOW-1)
+(None — ready to start next milestone)
 
 ### v2.0 Validated (Smart Advisor)
 
@@ -115,22 +123,24 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-## Current Milestone: v2.1 Polish & Lexicon
+## Current State
 
-**Goal:** Improve v2.0 Smart Advisor quality — replace v2.0's simple keyword-based sentiment with the research-validated Loughran-McDonald financial sentiment lexicon, ship deferred features (custom persona holdings, persona import/export), and close the 3 v2.0 audit findings.
+**Shipped:** v2.1 Polish & Lexicon (2026-04-19) — 18/18 requirements delivered across 2 phases (Phase 9 backend + Phase 10 frontend).
 
-**Target features:**
-- Loughran-McDonald sentiment lexicon for accurate finance-specific sentiment
-- Custom persona holdings (ticker+weight allocations on custom personas)
-- Persona import/export (JSON roundtrip)
-- Tech debt fixes (wizard cache invalidation, reportBuilder custom holdings, disclaimer DRY)
+**Codebase:**
+- Backend: Node.js/Express with ES modules, Zod validation, pino logging, Loughran-McDonald sentiment lexicon, persona holdings CRUD, JSON import/export
+- Frontend: React 19 + Vite 8 SPA with TanStack Query v5, Zustand, CSS modules; shared HoldingsEditor component; wizard holdings step; Settings Export/Import + Edit modal
+- Storage: JSON files (portfolios.json, watchlists.json, personas.json)
+- Data: Yahoo Finance + Loughran-McDonald static lexicon
 
-**Locked technical choices:**
-- Reuses all v2.0 infrastructure (frontend scaffold, apiClient, store, route split, services)
-- Loughran-McDonald: integrate as a new keyword source in signalService — keep existing keyword approach as fallback
-- Custom holdings: extend personaSchema with optional `holdings` field, follow portfolioSchema pattern
-- Import/export: 2 new endpoints (GET/POST /api/personas/export, /api/personas/import)
-- No new architectural changes — additive only
+**Tech debt carried to backlog:**
+- holdingsDefaults.js frontend template values diverge from backend personaStore.DEPLOY_TEMPLATES (MEDIUM drift, tracked for v2.2+ shared-package extraction)
+- UI review items: Export failure needs user-visible banner; StepHoldings h2→h3; weight inputs need aria-describedby
+- Pre-v2.1 E2E test contract drifts (rate-limit header format, 400→422 validation, legacy Frontend Dashboard tests) — still deferred
+
+## Next Milestone Goals
+
+(Ready for `/gsd:new-milestone` — candidates include shared holdings-derivation package, lexiconSource UI display, mobile-responsive HoldingsEditor, persona comparison overlay.)
 
 ---
-*Last updated: 2026-04-19 after milestone v2.1 start*
+*Last updated: 2026-04-19 after v2.1 milestone completion*

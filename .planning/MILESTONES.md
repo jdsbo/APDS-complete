@@ -1,5 +1,21 @@
 # Milestones
 
+## v2.1 Polish & Lexicon (Shipped: 2026-04-19)
+
+**Phases completed:** 2 phases, 7 plans, 18 tasks
+
+**Key accomplishments:**
+
+- Extracted shared holdingSchema to src/schemas/holdingSchema.js and added optional holdings field to personaCreateSchema/personaUpdateSchema — single source of truth established for the holding shape across portfolio and persona validators (PHLD-01 schema layer).
+- Finance-tuned sentiment via Loughran-McDonald lexicon integrated into signalService with LM_WEIGHT=2, new { netScore, kwScore, lmScore, lexiconSource, lmCategories } return shape, and lexiconSource field surfaced on /api/signals/:ticker envelope.
+- Closed INT-MED-1 integration gap (DEBT-02) atomically in `dc7db36` by replacing `reportBuilder.js:59`'s silent `PRESET_HOLDINGS[personaId] ?? PRESET_HOLDINGS.retail` with a 3-step precedence chain (persona.holdings → preset → deployConfig) and rewriting the test that asserted the OLD behavior in the same commit; extended personaStore with optional holdings + weight-sum validation, wired the new Step 1 into forecast.js, and added end-to-end coverage via tests/reports.spec.mjs + tests/personas.spec.mjs.
+- 1. [Rule 3 - Blocking] Body-parser PayloadTooLargeError on 201-persona test
+- One-liner:
+- Built a reusable `<HoldingsEditor>` controlled component + the wizard `holdings` step that pre-populates from the backend deployConfig template, wired `queryClient.invalidateQueries({queryKey:['personas']})` into the wizard commit flow so new personas appear instantly in the dashboard hero, and atomically bumped `WIZARD_SCHEMA_VERSION` 1→2 with a real Zustand persist migrate that discards stale v1 drafts.
+- Extended Modal with a non-breaking `size='wide'` prop (560px max-width) and rebuilt SettingsTab with a Persona Portability section (Export/Import) + per-persona holdings display + Edit holdings modal; empty-Save sends PUT `{holdings: null}` to explicit-clear via the Phase 9 nullable schema, non-empty-Save sends PUT `{holdings: [...]}`, and both Save-success + Import-success invalidate the `['personas']` queryKey so the Settings list refreshes without a page reload.
+
+---
+
 ## v2.0 Smart Advisor (Shipped: 2026-04-19)
 
 **Phases completed:** 2 phases, 6 plans, 17 tasks
