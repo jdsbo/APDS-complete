@@ -3,14 +3,10 @@
 // Weight sum validation (must equal 1.0) is a service-layer business rule — not here.
 
 import { z } from 'zod';
+import { holdingSchema } from './holdingSchema.js';
 
-const holdingSchema = z.object({
-  ticker: z.string().min(1, 'Ticker is required').max(10, 'Ticker too long'),
-  weight: z.number().min(0, 'Weight must be >= 0').max(1, 'Weight must be <= 1'),
-  drawdownBeta: z.number().optional(),
-  hedgeEfficiency: z.number().min(0).max(1).optional(),
-  name: z.string().optional(),
-});
+// Re-export so existing imports (if any) continue to work and consumers can import either module.
+export { holdingSchema };
 
 export const portfolioCreateSchema = z.object({
   name: z.string().min(1, 'Name is required').trim(),
