@@ -21,7 +21,7 @@ Requirements for v2.1 — improves v2.0 Smart Advisor quality with finance-tuned
 - [x] **PHLD-02**: When `persona.holdings` is present, forecastService uses them directly instead of `holdingsFromDeployConfig` fallback (closes INT-MED-1 root cause)
 - [x] **PHLD-03**: When `persona.holdings` is present, `reportBuilder.holdings` returns them instead of falling back to `PRESET_HOLDINGS.retail` (closes INT-MED-1)
 - [x] **PHLD-04**: Wizard preview offers an optional "Customize holdings" step before commit — user can edit ticker+weight allocations or accept default deployConfig-derived holdings
-- [ ] **PHLD-05**: Persona Settings panel shows current holdings; Edit button opens HoldingsEditor modal
+- [x] **PHLD-05**: Persona Settings panel shows current holdings; Edit button opens HoldingsEditor modal
 
 ### Persona Import/Export
 
@@ -29,7 +29,7 @@ Requirements for v2.1 — improves v2.0 Smart Advisor quality with finance-tuned
 - [x] **PIO-02**: POST `/api/personas/import` accepts uploaded JSON; validates via personaCreateSchema; strips incoming `id` field and regenerates `cp_*` (prevents cross-machine ID collision)
 - [x] **PIO-03**: Import handles partial failures — returns `{imported: N, skipped: M, errors: [...]}` with per-persona error details
 - [x] **PIO-04**: Import is idempotent on name collision — duplicate names append " (imported)" suffix rather than reject
-- [ ] **PIO-05**: Settings tab adds "Export personas" + "Import personas" buttons; export downloads the file; import opens file picker → uploads → shows result modal
+- [x] **PIO-05**: Settings tab adds "Export personas" + "Import personas" buttons; export downloads the file; import opens file picker → uploads → shows result modal
 
 ### v2.0 Tech Debt (from milestone audit)
 
@@ -77,12 +77,12 @@ See `.planning/milestones/v1.0-*`, `v1.1-*`, `v2.0-*` for archived details.
 | PHLD-02 | Phase 9 | Complete |
 | PHLD-03 | Phase 9 | Complete |
 | PHLD-04 | Phase 10 | Complete |
-| PHLD-05 | Phase 10 | Pending |
+| PHLD-05 | Phase 10 | Complete |
 | PIO-01 | Phase 9 | Complete |
 | PIO-02 | Phase 9 | Complete |
 | PIO-03 | Phase 9 | Complete |
 | PIO-04 | Phase 9 | Complete |
-| PIO-05 | Phase 10 | Pending |
+| PIO-05 | Phase 10 | Complete |
 | DEBT-01 | Phase 10 | Complete |
 | DEBT-02 | Phase 9 | Complete |
 | DEBT-03 | Phase 10 | Complete |

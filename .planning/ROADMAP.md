@@ -44,7 +44,7 @@ See `.planning/milestones/v2.0-ROADMAP.md` for full details.
 ### v2.1 Polish & Lexicon — ACTIVE
 
 - [ ] **Phase 9: Backend — Lexicon, Holdings, Import/Export, Tech Debt** — Loughran-McDonald lexicon integration, persona holdings schema/service wiring, import/export endpoints, reportBuilder fallback fix
-- [ ] **Phase 10: Frontend — Holdings UI, Import/Export UI, Tech Debt** — Wizard holdings step, HoldingsEditor modal, Settings export/import controls, wizard cache invalidation, Footer disclaimer DRY
+- [x] **Phase 10: Frontend — Holdings UI, Import/Export UI, Tech Debt** — Wizard holdings step, HoldingsEditor modal, Settings export/import controls, wizard cache invalidation, Footer disclaimer DRY (completed 2026-04-19)
 
 ## Phase Details
 
@@ -79,7 +79,7 @@ Plans:
 Plans:
 - [x] 10-01-disclaimer-footer-variant-PLAN.md — Add DisclaimerBanner footer variant + refactor Footer.jsx (DEBT-03)
 - [x] 10-02-holdings-editor-wizard-step-debt-01-PLAN.md — Ship HoldingsEditor component + Wizard holdings step + WizardContainer cache invalidation (PHLD-04, DEBT-01)
-- [ ] 10-03-settings-edit-import-export-PLAN.md — Settings Edit Holdings modal + Export/Import UI (PHLD-05, PIO-05)
+- [x] 10-03-settings-edit-import-export-PLAN.md — Settings Edit Holdings modal + Export/Import UI (PHLD-05, PIO-05)
 **UI hint**: yes
 
 ## Progress
@@ -95,4 +95,4 @@ Plans:
 | 7. Backend — Forecast, Signals, Infrastructure | v2.0 | 3/3 | Complete | 2026-04-18 |
 | 8. Frontend — React+Vite, Wizard, Dashboard, Integration | v2.0 | 3/3 | Complete | 2026-04-19 |
 | 9. Backend — Lexicon, Holdings, Import/Export, Tech Debt | v2.1 | 0/4 | Planned | — |
-| 10. Frontend — Holdings UI, Import/Export UI, Tech Debt | v2.1 | 2/3 | In Progress|  |
+| 10. Frontend — Holdings UI, Import/Export UI, Tech Debt | v2.1 | 3/3 | Complete   | 2026-04-19 |
